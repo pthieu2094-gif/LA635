@@ -101,3 +101,7 @@ Nếu bản vẽ `.dwg` của dự án mới sử dụng hệ Layer tiêu chuẩ
    - Với bản vẽ có nhiều cấu kiện (như Mặt bằng bu lông neo hoặc hàng chục ô Chi tiết 1/10), luôn viết script Node.js (`.mjs`) hoặc Python đọc mảng dữ liệu cấu kiện để sinh ra file `.lsp` tự động xóa sạch vùng cũ (`Clean Target Zone`) và vẽ lại mới 100%, chống rác và chống trùng đè (`No Duplicate Entities`).
 5. **Đồng bộ Tuyệt đối giữa Mặt bằng Định vị và Chi tiết 1/10:**
    - Mọi sự khác biệt về **(1) Tiết diện cột/bản mã**, **(2) Góc xoay cột trên mặt bằng ($0^\circ$ vs $90^\circ$)**, hoặc **(3) Cos cao độ đặt chân cột (`FFL`)** đều phải được tách mã chi tiết riêng, khoanh màu riêng trên Mặt bằng định vị và vẽ khớp 100% trên Chi tiết 1/10.
+6. **Chuẩn Hóa Dynamic Block Bu Lông Liên Kết (`STRU_BOLT` / `STRU_NUT`) Mặt Đứng:**
+   - Luôn set **`Bolt Size`** (vd `"M12"`) **trước** rồi set **`2_PLATE_THK`** = tổng bề dày kẹp thực tế (vd **`6.5`** = `5.0 mm` bản mã `ANGLE` + `1.5 mm` thép `C`), tuyệt đối không để mặc định `20.0 mm`.
+   - Gốc `(0,0)` của `STRU_BOLT` là **mặt dưới đầu bulong**; chiều kẹp hướng về đai ốc. Do đó phải đặt `InsertionPoint` tại đúng **mặt tựa đầu bulong** (`yChordOut ± 6.5` khi bản mã vẽ tại `yChordOut ± 1.5` dày `5.0 mm`) để long-đen/đai ốc ép sát khít mép dầm `yChordOut` (không bị hở khe `1.5 mm`).
+   - Toàn bộ thanh giằng chéo `V-50` & bản mã ở đầu nhịp/đầu đua phải đặt tại `±265 mm` (bản mã `±185 .. ±355 mm`) để né hoàn toàn bản mã nối đầu cột (`±132 mm`).
