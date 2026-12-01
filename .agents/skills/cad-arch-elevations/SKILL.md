@@ -68,4 +68,3 @@ description: Triển khai mặt đứng kiến trúc: kiểm tra hướng nhìn 
 | `scripts/lisp/annotation/TT_UPDATE_CAO_DO.lsp` | `CAODO` | `[INTERACTIVE-PICK]` | Cập nhật cao độ tự động theo mốc gốc (dành cho user pick tay). |
 | `scripts/lisp/architecture/TT_DOOR.lsp` | `door` | `[INTERACTIVE-PICK]` | Vẽ nhanh cửa mặt đứng/cửa cuốn tham khảo kích thước. |
 | `scripts/python/create_rolling_blocks.py`, `create_window_blocks.py` | Python COM scripts | Script mẫu | Mẫu tạo block cửa cuốn, cửa sổ mặt đứng chuẩn có hatch kính `22 Hatch`. |
-| `scripts/lisp/b02_implementation/draw_b02_elevs.lsp`, `anno_b02_elevs.lsp` | `DRAW_B02_ELEVS`, `COMPLETE_B02_ELEVS` | Mẫu B02 | Script tham khảo luồng hoàn thiện 4 mặt đứng của nhà B02. |

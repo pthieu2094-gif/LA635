@@ -1,5 +1,5 @@
 ;;; ==========================================================================
-;;; MASTER LOADER: NẠP TOÀN BỘ 9 MODULE AUTOLISP CHO DỰ ÁN LA635
+;;; MASTER LOADER: NẠP TOÀN BỘ THƯ VIỆN AUTOLISP CHO DỰ ÁN LA635
 ;;; Lệnh gọi nạp lại bất cứ lúc nào: LA635_LOAD
 ;;; ==========================================================================
 (vl-load-com)
@@ -19,7 +19,6 @@
     "structure"
     "annotation"
     "text_tables"
-    "b01_standards"
     "b02_implementation"
   ))
   

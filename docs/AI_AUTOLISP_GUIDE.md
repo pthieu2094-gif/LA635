@@ -1,6 +1,6 @@
 # HƯỚNG DẪN TÍCH HỢP & TÁI SỬ DỤNG AUTOLISP / SCRIPT CHO AI (MỌI DỰ ÁN CAD)
 
-> Thư viện công cụ tập trung tại `scripts/lisp/`, tự động nạp toàn bộ bằng `acaddoc.lsp` hoặc lệnh **`LA635_LOAD`** (nạp `_common` trước tiên, sau đó đến 9 module chuyên ngành).
+> Thư viện công cụ tập trung tại `scripts/lisp/`, tự động nạp toàn bộ bằng `acaddoc.lsp` hoặc lệnh **`LA635_LOAD`** (nạp `_common` trước tiên, sau đó đến 8 module chuyên ngành).
 
 ---
 
@@ -110,8 +110,7 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | `Xuat_Toa_Do_CAD_Excel_XTD.lsp`, `Xuat_Toa_Do_Nhieu_Doi_Tuong_ATX.lsp` | `XTD`, `atx` | `[INTERACTIVE-PICK]` | Xuất tọa độ tâm/đỉnh đối tượng sang Excel. |
 | `Tien_Ich_Text_Toan_Dien.lsp`, `TONG_HOP_Chinh_Sua_Text.lsp` | `RT`, `CTT`, `TC`... | `[INTERACTIVE-PICK]` | Xoay text, tìm & thay thế text hàng loạt (Lưu ý: cả 2 file cùng định nghĩa `TC`). |
 
-### 2.8. Công cụ Dự án & Tham khảo (`b01_standards/`, `b02_implementation/`, `scripts/b01_anchor_bolts/`, `scripts/python/`)
-- **`b01_standards/`** (`dumpf.lsp`, `dumpg.lsp`, `inspect_b01_standards.lsp`): Lệnh `DUMPF`, `DUMPG`, `INSPECT_B01_STANDARDS` `[MCP-AUTO]` làm mẫu LISP tự động đọc/trích xuất layer/dimstyle/block chuẩn của dự án ra file `.txt`.
-- **`b02_implementation/`** (`clean_all_exploded_hatch.lsp` -> `SCAN_ALL_EXPLODED_HATCH` `[MCP-AUTO]`; `b02grid.lsp`, `draw_b02_plan.lsp`, `anno_b02_plan.lsp`, `draw_b02_roof.lsp`, `draw_b02_elevs.lsp`, `anno_b02_elevs.lsp`, `fix_three_issues.lsp`): Các script triển khai B02 để AI **đọc đối chiếu logic** khi làm dự án mới (không chạy nguyên xi tọa độ B02 cho nhà khác!).
+### 2.8. Công cụ Dọn Hatch & Tham khảo (`b02_implementation/`, `scripts/b01_anchor_bolts/`, `scripts/python/`)
+- **`b02_implementation/`**: `clean_all_exploded_hatch.lsp` (`SCAN_ALL_EXPLODED_HATCH` `[MCP-AUTO]`) — quét và xử lý hatch bị explode thành nghìn LINE rời.
 - **`scripts/b01_anchor_bolts/`**: `deploy_project_aligned.lsp` / `gen_project_aligned.mjs`, `deploy_views_1_10.lsp` / `gen_views_1_10.mjs`, `patch_sheet1_a2a.lsp` (mẫu generator Node.js sinh file LISP cho Anchor Bolt Plan & Detail).
 - **`scripts/python/`**: `process_all_walls_and_hatch.py`, `execute_mirror_wc.py`, `create_rolling_blocks.py`, `create_window_blocks.py`, `fix_all_issues.py`, `capture_screen.py` (mẫu automation Python COM / xử lý tường / hatch / block cửa).

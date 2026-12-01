@@ -53,4 +53,3 @@ description: Triển khai mặt bằng kiến trúc (Ground/Floor Plan): căn t�
 | `scripts/lisp/architecture/Pick_Dien_Tich_Phong.lsp` | `32` | `[INTERACTIVE-PICK]` | Pick tính diện tích phòng tự động. |
 | `scripts/python/process_all_walls_and_hatch.py` | Python COM script | Script mẫu | Mẫu xử lý hàng loạt polyline tường + hatch `LINE`. |
 | `scripts/python/execute_mirror_wc.py` | Python COM script | Script mẫu | Mẫu mirror cụm WC / thiết bị chuẩn không đảo text. |
-| `scripts/lisp/b02_implementation/fix_three_issues.lsp` | `FIX_ALL` (tham khảo) | Mẫu B02 | Tham khảo cách xóa hatch cũ, vẽ lại bậc thang 250mm & cột nối tường. |

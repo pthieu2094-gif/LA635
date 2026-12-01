@@ -17,9 +17,9 @@ Không gian làm việc này được thiết kế chuẩn hóa để triển kh
 
 ## 2. Hệ thống Thư viện & Danh mục LISP/Script (`scripts/`)
 * **BẮT BUỘC tuân thủ Cổng 3 bước (LISP Reuse Gate):** Tra Skill LISP Map & [docs/AI_AUTOLISP_GUIDE.md](file:///E:/02.%20PART%20TIME/LA635/docs/AI_AUTOLISP_GUIDE.md) trước khi viết bất kỳ code mới nào.
-* **Master Loader:** [scripts/lisp/load_all_lisps.lsp](file:///E:/02.%20PART%20TIME/LA635/scripts/lisp/load_all_lisps.lsp) (lệnh `LA635_LOAD`) nạp đầu tiên module `_common` ([cad_mcp_lib.lsp](file:///E:/02.%20PART%20TIME/LA635/scripts/lisp/_common/cad_mcp_lib.lsp)), tiếp theo là 9 module chuyên môn (`cad_cleanup`, `layers_views_print`, `blocks`, `architecture`, `structure`, `annotation`, `text_tables`, `b01_standards`, `b02_implementation`).
+* **Master Loader:** [scripts/lisp/load_all_lisps.lsp](file:///E:/02.%20PART%20TIME/LA635/scripts/lisp/load_all_lisps.lsp) (lệnh `LA635_LOAD`) nạp đầu tiên module `_common` ([cad_mcp_lib.lsp](file:///E:/02.%20PART%20TIME/LA635/scripts/lisp/_common/cad_mcp_lib.lsp)), tiếp theo là 8 module chuyên môn (`cad_cleanup`, `layers_views_print`, `blocks`, `architecture`, `structure`, `annotation`, `text_tables`, `b02_implementation`).
 * **Lưu ý phân biệt nhãn:** Chỉ gọi `[MCP-AUTO]` và `[LIB-FUNC]` (`mcp:*`) trong script tự động qua MCP; **tuyệt đối không gọi trần** các lệnh `[INTERACTIVE-PICK]` (đòi click chuột `getpoint`/`entsel`) qua `system_run_command`.
-* **Thư mục dữ liệu tham khảo dự án mẫu:** `drawings/` (`LA325.dwg`, `B02/`), `docs/DRAFTING_RULES.md`, `docs/PROJECT_STATUS.md`, `scripts/b01_anchor_bolts/`, `scripts/python/`.
+* **Thư mục dữ liệu tham khảo dự án mẫu:** `01. INPUT/`, `02. OUTPUT/` (`B01/LA635-B01.dwg`, `B02/LA635-B02.dwg`), `docs/DRAFTING_RULES.md`, `docs/PROJECT_STATUS.md`, `scripts/b01_anchor_bolts/`, `scripts/python/`.
 
 ## 3. Lưu ý Vận hành MCP AutoCAD
 * Không tự ý gọi `drawing_save` khi chưa có chỉ thị lưu từ người dùng.

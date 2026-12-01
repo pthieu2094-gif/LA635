@@ -55,4 +55,3 @@ description: Triển khai mặt bằng mái (Roof Plan): copy lưới trục chu
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-lwpolyline pts T "31 Drawing" nil)` | `[LIB-FUNC]` | Vẽ viền mái ngoài/trong diềm 150mm. |
 | `scripts/lisp/architecture/TT_VE_DO_DOC_SLOPE.lsp` | `S1`, hàm `(MakeInsert ...)` | `[INTERACTIVE-PICK]` / `[LIB-FUNC]` | Lệnh chèn `ATAD_SLOPE_TOP`; hàm con `MakeInsert` dùng để chèn block có ATT qua `entmakex`. |
 | `scripts/lisp/architecture/TT_DRAW_SLOPE_XLINE.lsp` | `s2` | `[INTERACTIVE-PICK]` | Vẽ tia `XLINE` độ dốc kiểm tra góc mái. |
-| `scripts/lisp/b02_implementation/draw_b02_roof.lsp` | `DRAW_B02_ROOF` (tham khảo) | Mẫu B02 | Mẫu triển khai mặt bằng mái, máng xối & hatch tôn tham chiếu logic. |
