@@ -1,107 +1,97 @@
-# MASTER RULE: QUY CHUẨN TỔNG QUÁT TRIỂN KHAI KIẾN TRÚC & BU LÔNG NEO TRÊN AUTOCAD
+---
+name: cad-deployment-master-rule
+description: Nguyên tắc điều phối tổng thể, Cổng kiểm tra tái sử dụng LISP 3 bước, quy trình 4 giai đoạn và quy tắc an toàn MCP cho mọi dự án triển khai bản vẽ AutoCAD.
+trigger: always_on
+---
 
-Bộ quy tắc tổng quát (Universal CAD Deployment Standard) này áp dụng cho **tất cả các dự án nhà công nghiệp, nhà xưởng tiền chế và nhà phụ trợ** khi triển khai hồ sơ **Kiến trúc (Architecture)** và **Bu lông neo chân cột (Anchor Bolt Plan & Details)** trên AutoCAD thông qua Antigravity AI.
+# QUY TẮC ĐIỀU PHỐI TRIỂN KHAI BẢN VẼ AUTOCAD (UNIVERSAL MASTER RULE)
 
-Khi tiếp nhận bất kỳ dự án mới nào, AI **BẮT BUỘC** tuân thủ quy trình tham số hóa dưới đây và kích hoạt đúng các **Skill chuyên biệt** trong `.agents/skills/`.
+> **Tâm thế:** Bản rule này quy định **điều phối, tái sử dụng công cụ và an toàn MCP** cho MỌI dự án AutoCAD (LA635/B01/B02 chỉ là ví dụ tham chiếu). Toàn bộ thông số kỹ thuật chi tiết theo từng loại bản vẽ nằm trong **9 Skills chuyên môn** tại `.agents/skills/`.
 
 ---
 
-## 1. Bảng Điều phối Tự động 7 Skills Chuyên ngành (`.agents/skills/`)
+## 1. BẢNG ĐIỀU PHỐI TỰ ĐỘNG (AUTO-DISPATCH 9 SKILLS)
 
-Trước khi viết mã AutoLISP (`.lsp`), Python COM (`.py`) hoặc Node.js Generator (`.mjs`) cho bất kỳ hạng mục nào, AI **BẮT BUỘC** đọc file `SKILL.md` tương ứng:
+Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt Skill tương ứng trước khi viết code:
 
-### A. Nhóm 4 Skills Triển khai Kiến trúc (Architecture Deployment)
-| STT | Tên Skill | Đường dẫn | Khi nào kích hoạt (Trigger)? |
-| :-- | :--- | :--- | :--- |
-| **1** | `cad-arch-grid-frame` | `.agents/skills/cad-arch-grid-frame/SKILL.md` | Khởi tạo dự án/hạng mục mới: Tự động quét thông số bản vẽ mẫu (`Auto-Discovery`), làm phẳng $Z=0$ (`ZZZ`), dọn hatch vỡ, dựng hệ lưới trục theo mảng `$X_GRIDS`, `$Y_GRIDS` và chèn/copy khung bản vẽ căn thẳng hàng theo `$Y_BASELINE`. |
-| **2** | `cad-arch-ground-plan` | `.agents/skills/cad-arch-ground-plan/SKILL.md` | Vẽ Mặt bằng tầng (Ground / 1st / 2nd Floor Plan): Đặt cột kết cấu, dựng tường `Closed LWPOLYLINE` + Hatch `LINE` $45^\circ$ (scale $= 0.5 \times \$SCALE$), tạo Block cửa đi/cửa sổ/cửa cuốn, chia bậc cầu thang chuẩn ($250\text{ mm}$), mirror các khu chức năng đối xứng (WC) và đánh Dim 2 lớp. |
-| **3** | `cad-arch-roof-plan` | `.agents/skills/cad-arch-roof-plan/SKILL.md` | Vẽ Mặt bằng mái (Roof Plan): Dựng đường bao mái chính/mái phụ/canopy theo độ đua mái `$OVERHANG`, viền trong diềm mái (Fascia $150\text{ mm}$), máng xối `WIPEOUT` (`$GUTTER_W`), phễu thu nước mưa $\varnothing 100$, tag độ dốc xoay theo vector thu nước và Hatch tôn mái `STEEL`. |
-| **4** | `cad-arch-elevations` | `.agents/skills/cad-arch-elevations/SKILL.md` | Vẽ các Mặt đứng 1–4 (Elevations): Ánh xạ thứ tự trục theo 4 hướng nhìn (Chính, Sau, Trái, Phải), rải đường gióng cao độ theo mảng `$LEVELS` (`DRAWORDER _B`), đặt mốc cao độ (tự động flip âm ở cốt $\pm 0.000$ chống đè chữ), dựng tôn vách/mái dốc/cửa và Dynamic Block ống thoát nước đứng (`DRAWORDER _F`). |
-
-### B. Nhóm 3 Skills Triển khai Bu lông neo (Anchor Bolt Deployment)
-| STT | Tên Skill | Đường dẫn | Khi nào kích hoạt (Trigger)? |
-| :-- | :--- | :--- | :--- |
-| **5** | `cad-anchor-bolt-plan` | `.agents/skills/cad-anchor-bolt-plan/SKILL.md` | Vẽ Mặt bằng định vị Bu lông neo (Tỉ lệ `$SCALE` = 1/150 hoặc 1/100): Khung view căn theo `$Y_BASELINE`, lưới trục & Dim 2 lớp ở Trên & Trái (**không có text below dim**), đặt Block chân cột đúng góc xoay $\theta$, phân nhóm tự động mã chi tiết `A1..An` theo bộ 3 khóa `(BlockType, Rotation, ElevationFFL)`, khoanh vùng nét đứt bo góc **đa màu ACI**, gắn tag lục giác (`Scale = $SCALE`) và mốc cao độ. |
-| **6** | `cad-anchor-detail-plan` | `.agents/skills/cad-anchor-detail-plan/SKILL.md` | Vẽ Hình chiếu bằng Chi tiết Bản mã & Bu lông (Tỉ lệ 1/10): Tự động dàn $N$ mã chi tiết vào các khung View 1/10 theo lưới 2x2 (`TL, TR, BL, BR`), chèn trực tiếp Block chân cột từ mặt bằng định vị với **góc xoay khớp 100%**, kéo tim trục + bong bóng trục ghép (`"&"`, `"TO"`, `","`), Dim 2 lớp `"GB 1-10"` có ký hiệu đối xứng `"="`, Leader mũi tên `_Open30` và đặt ký hiệu vết mặt cắt **song song với phương bụng cột**. |
-| **7** | `cad-anchor-detail-section` | `.agents/skills/cad-anchor-detail-section/SKILL.md` | Vẽ Mặt cắt đứng Chân cột & Ghi chú Leader (Tỉ lệ 1/10): Cổ móng bê tông (`ftgW x ftgH`, hatch `"AR-CONC"`), lớp vữa SikaGrout (`plL x sikH`, hatch `"NET"` $45^\circ$), bản mã (`plL x plT`), thân cột thép hỗ trợ cả **Cột thẳng** lẫn **Cột vát thu đáy** + đường cắt `Break line`, chèn block bu lông mặt đứng, và dựng 4 cụm ghi chú Leader + cao độ `FFL` căn thẳng hàng bên trái tại $X = sx - 620.0$. |
+| Loại bản vẽ / Hạng mục | Skill tương ứng (`.agents/skills/`) | Từ khóa nhận diện |
+|---|---|---|
+| **Lưới trục, Khung tên & Drawing List** | `cad-arch-grid-frame` | lưới trục, grid, bubble, ATAD_FRAME, dim lưới, S01, drawing list |
+| **Mặt bằng Kiến trúc (Plan)** | `cad-arch-ground-plan` | mặt bằng tầng, ground floor, 1st floor, tường, cửa, ngạch, hatch nền, cầu thang |
+| **Mặt bằng Mái (Roof Plan)** | `cad-arch-roof-plan` | mặt bằng mái, roof plan, độ dốc, slope, máng xối, ống xối, hatch tôn |
+| **Mặt đứng & Mặt cắt Kiến trúc** | `cad-arch-elevations` | mặt đứng, elevation, cao độ, level tag, opening, downspout mặt đứng |
+| **Mặt bằng Bu lông neo (Plan)** | `cad-anchor-bolt-plan` | mặt bằng bu lông, anchor bolt plan, chân cột, bản mã đế, khoanh nhóm |
+| **Chi tiết Bu lông neo (Mặt bằng)** | `cad-anchor-detail-plan` | chi tiết bu lông, detail anchor, 1/10, tag lục giác, out side / in side |
+| **Chi tiết Bu lông neo (Mặt cắt)** | `cad-anchor-detail-section` | mặt cắt bu lông, section anchor, sikagrout, bê tông đài móng |
+| **Hệ Giàn Thép & Xà gồ Fascia** | `cad-steel-fascia-truss` | hệ giàn, fascia truss, V50, ANGLE, STRU_BOLT, STRU_NUT, xà gồ |
+| **Viewport Paper Space (Model -> Layout)** | `cad-viewport-zoom` | zoom viewport, mview, paper space, layout, lệch DXF 12, khóa viewport |
 
 ---
 
-## 2. Quy Trình 4 Giai Đoạn Bắt Buộc Cho Mọi Dự Án Mới
+## 2. CỔNG KIỂM TRA & TÁI SỬ DỤNG LISP / SCRIPT (3-STEP LISP REUSE GATE — BẮT BUỘC)
 
-Khi mở bất kỳ file `.dwg` nào để triển khai Kiến trúc hoặc Bu lông neo, AI không được dùng số liệu cứng từ dự án cũ mà phải thực hiện tuần tự 4 giai đoạn:
+TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho những nghiệp vụ đã có sẵn trong dự án. Trước khi sinh bất kỳ đoạn code `.lsp` / `.py` / `.mjs` nào, AI phải thực hiện đủ 3 bước:
 
-```mermaid
-flowchart LR
-    G1["Giai đoạn 1: Auto-Discovery\n(Quét bản vẽ DWG hiện hành)"] --> G2["Giai đoạn 2: Parameterize\n(Thiết lập Biến Tham Số dự án)"]
-    G2 --> G3["Giai đoạn 3: Code Generation\n(Node.js / Python sinh LISP)"]
-    G3 --> G4["Giai đoạn 4: Visual QA\n(Zoom chụp ảnh nghiệm thu)"]
-```
-
-### Bảng Biến Tham Số Tổng Quát Của Dự Án (Project Parameters):
-| Tên Biến | Mô tả Kỹ thuật | Quy tắc Tự động Xác định / Mặc định |
-| :--- | :--- | :--- |
-| `$Y_BASELINE` | Tọa độ $Y$ chuẩn để gióng thẳng hàng tất cả các khung bản vẽ trên cùng 1 hàng | Quét `vla-GetBoundingBox` của khung bản vẽ mẫu đầu tiên: lấy `minPt.Y` (nếu căn đáy) hoặc `maxPt.Y` (nếu căn đỉnh). |
-| `$FRAME_BLOCK` | Tên Block khung bản vẽ và tên Attribute tỉ lệ | Quét `INSERT` khung tên có sẵn trong bản vẽ (mặc định chuẩn ATAD/GB: Block `"A$Ce291ec07"`, Attribute `"SCC"` hoặc Dynamic Field `Scale X`). |
-| `$SCALE` (`sc`) | Hệ số tỉ lệ khung bản vẽ tổng thể (`150.0`, `120.0`, `100.0`, `60.0`...) | Đọc từ `XScaleFactor` của khung mẫu hoặc theo yêu cầu thiết kế. Chi tiết bu lông neo luôn dùng `$DETAIL_SCALE = 10.0` (`1/10`). |
-| `$X_GRIDS` | Mảng các trục đứng `[{name, off}]` tính từ trục đầu tiên (`off = 0.0`) | Đọc từ hồ sơ thiết kế hoặc quét tọa độ $X$ các đường trên layer Gridline. Tổng chiều dài $L_{\text{total}} = \max(\text{off})$. |
-| `$Y_GRIDS` | Mảng các trục ngang `[{name, off}]` tính từ trục đầu tiên (`off = 0.0`) | Đọc từ hồ sơ thiết kế hoặc quét tọa độ $Y$ các đường trên layer Gridline. Tổng chiều rộng $W_{\text{total}} = \max(\text{off})$. |
-| `$LEVELS` | Mảng các mốc cao độ mặt đứng `[{elev, text, note, flip}]` | Ví dụ: `[{elev: 0, text: "%%P0.000", note: "(G.FL)", flip: true}, {elev: 500, text: "+0.500", note: "(1.FL)", flip: false}, ...]`. |
-| `$ORIGIN` $(P_X, P_Y)$ | Tọa độ thế giới của giao điểm Trục gốc $(0, 0)$ trong từng khung View | $P_X = X_{\text{frame}} + \Delta X_{\text{margin}}$, $P_Y = Y_{\text{grid0}}$ (gióng thẳng hàng theo phương $X$ hoặc $Y$ với các View kế cận). |
+1. **Bước 1 — Tra cứu danh mục sẵn có:**
+   - Đọc mục **"Bảng Tái Sử Dụng LISP / Script Hiện Có"** ngay trong Skill đang kích hoạt và kiểm tra `docs/AI_AUTOLISP_GUIDE.md`.
+   - Đối chiếu nhãn thực thi an toàn của tool:
+     - **`[MCP-AUTO]`**: Chạy trực tiếp tự động qua `system_run_command` (sau khi đã `LA635_LOAD`).
+     - **`[LIB-FUNC]`**: Gọi lại các hàm lõi phi tương tác (`mcp:*` trong `scripts/lisp/_common/cad_mcp_lib.lsp`, `_zml:*`, `MakeInsert`, `LM:setattributevalue`) bên trong script của bạn. **Cấm viết lại `add_level`, `add_bubble`, `add_dim`, `add_spout`, `set-stru-bolt`...**
+     - **`[INTERACTIVE-PICK]`**: Tool dùng `getpoint`/`entsel`/`nentsel` thiết kế cho họa viên bấm chuột. **CẤM AI gọi trần qua `system_run_command`** (sẽ treo AutoCAD chờ click!). Chỉ đọc để lấy công thức/logic, gọi hàm `[LIB-FUNC]`, hoặc hướng dẫn User tự chạy.
+2. **Bước 2 — Ưu tiên gọi sẵn trước khi chế mới:**
+   - Luôn đảm bảo đã nạp thư viện bằng lệnh `LA635_LOAD` (từ `scripts/lisp/load_all_lisps.lsp`, tự nạp `_common` trước tiên).
+   - Dùng ngay `mcp:ensure-dimstyle`, `mcp:export-atad-frames`, `ZML_AUDIT`, `ZML_FIX`, `mcp:batch-align-vps-to-frames`, `mcp:sync-drawing-list`, `mcp:fix-truss-bolts-in-bbox` khi khớp bài toán.
+3. **Bước 3 — Tham số hóa & lưu trữ khi viết mới cho case lặp lại:**
+   - Nếu tác vụ chưa có tool và mang tính tổng quát cho nhiều dự án: viết dưới dạng hàm **nhận tham số (tọa độ gốc, bbox, scale, layer, block name — KHÔNG hardcode tọa độ cố định)**, lưu vào thư mục module thích hợp trong `scripts/lisp/` và cập nhật `docs/AI_AUTOLISP_GUIDE.md`. Chỉ dùng `scratch/` cho script kiểm tra/vá 1 lần đặc thù của bản vẽ hiện tại.
 
 ---
 
-## 3. Hệ Thống Layer, Màu Sắc & DimStyle Tiêu Chuẩn (Có Ánh Xạ Tự Động)
+## 3. QUY TRÌNH TRIỂN KHAI 4 GIAI ĐOẠN (CHUẨN MỌI DỰ ÁN)
 
-Nếu bản vẽ `.dwg` của dự án mới sử dụng hệ Layer tiêu chuẩn dưới đây thì gán trực tiếp; nếu dự án có bảng Layer riêng, AI tự động ánh xạ (`Layer Mapping`) theo đúng chức năng từng nhóm:
+### Giai đoạn 1: Phân Tích & Khám Phá Động (Auto-Discovery — KHÔNG ĐOÁN TỌA ĐỘ)
+- Luôn chạy LISP quét đọc dữ liệu thật trong file DWG đang mở (ghi kết quả ra `.txt` trong `scratch/` rồi `read_file`), hoặc gọi `(mcp:export-atad-frames nil "path/frames.txt")`.
+- Tuyệt đối **KHÔNG copy cứng tọa độ X/Y hay danh sách handle** từ dự án cũ (B01/B02/LA325) áp sang nhà mới. User thường sửa tay xen kẽ giữa các bước nên handle/tọa độ cũ luôn có thể thay đổi.
+- Kiểm tra PDF/bản mẫu đối chiếu bằng script đọc tọa độ vector hoặc ảnh chụp màn hình User gửi (đối chiếu tỷ lệ pixel theo kích thước đã biết, vd. diềm 150 mm).
 
-### A. Nhóm Layer Kiến Trúc (Architecture Standard Layers)
-| Chức năng | Tên Layer Chuẩn | Màu (ACI) | Kiểu nét | Chiều dày | Quy chuẩn đối tượng |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Cột kết cấu** | `11 Column` | 7 (White) | Continuous | 0.35 mm | `LWPOLYLINE` kín hoặc Block cột tại giao điểm trục |
-| **Nét cắt / Nét thấy** | `31 Drawing` | 7 (White) | Continuous | 0.25 mm | Tường (`Closed Polyline`), cầu thang, cửa, thiết bị, nét mặt đứng/mái |
-| **Hatch tường & nền** | `22 Hatch` | 8 / 252 | Continuous | 0.09 mm | Hatch tường: Pattern `"LINE"`, góc $45^\circ$, `Scale = 0.5 * $SCALE` |
-| **Hatch tôn mái/vách** | `23 Tole Hatch` | 8 / ByLayer | Continuous | 0.09 mm | Hatch mái: Pattern `"STEEL"`, góc $0^\circ$, `Scale = 0.5 * $SCALE` |
-| **Máng xối (Wipeout)** | `41 Steel section` | ByLayer | Continuous | 0.15 mm | Đối tượng `WIPEOUT` che nền máng xối trên mặt bằng mái |
-| **Lưới trục & Cao độ** | `32 Gridline` | 1 (Red) / 251 | Center / Dashed | 0.15 mm | Đường lưới trục định vị và đường gióng cao độ mặt đứng |
-| **Kích thước & Ký hiệu** | `21 Dim` | 3 (Green) | Continuous | 0.15 mm | Đường kích thước, block độ dốc mái, đường cắt `Break line` |
-| **Chữ ghi chú** | `41 Text` | 2 (Yellow) | Continuous | 0.20 mm | Tên phòng, ghi chú vật liệu, thông số kỹ thuật |
-| **Tiêu đề bản vẽ** | `12 Text-title` | 1 (Red) | Continuous | 0.30 mm | Tiêu đề gạch chân: `%%UGROUND FLOOR PLAN`, `%%UROOF PLAN`... |
-| **Khung bản vẽ** | `1.NVB-BLACK LINE` | ByLayer | Continuous | 0.25 mm | Layer đặt Block khung bản vẽ `$FRAME_BLOCK` |
+### Giai đoạn 2: Dựng Lưới 1:1 & Chốt Tỉ Lệ Với User (BẮT BUỘC DỪNG HỎI)
+- **Nguyên tắc Vàng về Tỉ Lệ:** Không bao giờ mặc định `1/100`, `1/120`, `1/150` hay `1/80` cho dự án mới.
+- Trình tự chuẩn: Vẽ **chỉ lưới trục 1:1 (`LWPOLYLINE`, `32 Gridline`)** -> Zoom & chụp ảnh cho user xem -> Dùng `ask_question` **hỏi User chốt tỉ lệ từng bản vẽ** (Plan, Roof, Elevations, Anchor Details) -> Chờ xác nhận rồi mới chèn khung tên, bubble, DimStyle (`ATAD1-<scale>`), tag và hatch theo đúng tỉ lệ đó.
+- Khi có prompt/spec phức tạp hoặc thay đổi đa file: hoàn tất hỏi làm rõ và xuất `implementation_plan.md` chờ user duyệt ("ok" / "xác nhận") trước khi chạy lệnh sửa DWG.
 
-### B. Nhóm Layer Chi Tiết Bu Lông Neo & Liên Kết Thép (Anchor Bolt Standard Layers)
-| Chức năng | Tên Layer Chuẩn | Màu (ACI) | Quy chuẩn đối tượng ở Tỉ lệ 1/10 |
-| :--- | :--- | :--- | :--- |
-| **Bản mã thép** | `42 Steel plate` | 141 / Cyan | Đường bao bản mã (Base Plate) trên cả hình chiếu bằng và mặt cắt |
-| **Tiết diện cột thép** | `33 Flange steel` | 3 (Green) | Bản cánh và bản bụng cột thép chữ H/I |
-| **Bu lông neo** | `43 Bolt` | 2 (Yellow) | Bu lông neo, đai ốc, vòng đệm hoặc block `"ABM20"` / `"ABM24"` |
-| **Cổ móng bê tông** | `23_Rc_GB` | 8 (Gray) | Đường bao cổ móng bê tông và Hatch `"AR-CONC"` (`Scale = 1.0`) |
-| **Lớp vữa không co ngót** | `25_Sikagrout_GB` | 252 | Hatch lớp vữa SikaGrout (`"NET"`, góc $45^\circ$, `Scale = 5.0`) |
-| **Kích thước 1/10** | `8` | ByLayer | Các đường kích thước chi tiết dùng DimStyle `"GB 1-10"` |
-| **Đường dẫn Leader 1/10** | `6_Dim_GB` | 251 | Đối tượng `AcDbLeader` dùng DimStyle `"GB 1-10"`, mũi tên `_Open30` |
-| **Chữ ghi chú 1/10** | `4_Text data_GB` | 7 (White) | Chữ ghi chú kỹ thuật (Height = $22.0\text{ mm}$ ở khung `Scale = 10.0`) |
-| **Tiêu đề chi tiết 1/10** | `3_Text title_GB` | 1 (Red) | Tiêu đề `%%UDETAIL A1`, `%%USECTION A1` (Height = $35.0\text{ mm}$) |
-| **Đường chia ô khung** | `HIDDEN` | ByLayer | Đường nét đứt phân chia lưới 2x2 bên trong khung View 1/10 |
+### Giai đoạn 3: Thực Thi Chuẩn Hóa (Batch LISP & Chunking)
+- Dùng `entmake` hoặc `vla-*` trong file `.lsp` nạp qua `system_run_command` theo từng cụm nhỏ (`chunk` <= 50–100 đối tượng/lần) để tránh treo AutoCAD.
+- Mọi thao tác vẽ phải gán `OSMODE = 0` hoặc `"_non"`, tách Undo Mark (`vla-StartUndoMark` / `vla-EndUndoMark`), và phục hồi biến hệ thống qua `*error*`.
 
-### C. Quy tắc Chọn DimStyle Theo Tỉ Lệ `$SCALE`
-- **Tỉ lệ tổng thể (`$SCALE = 150, 120, 100, 80, 60...`):** Dùng DimStyle `"ATAD1-<$SCALE>"` (ví dụ: `"ATAD1-150"`, `"ATAD1-100"`, `"ATAD1-120"`) và gán `vla-put-ScaleFactor` bằng đúng `$SCALE`.
-- **Tỉ lệ chi tiết (`$DETAIL_SCALE = 10`):** Dùng DimStyle `"GB 1-10"` (vẽ kích thước thật $1:1$ trong ModelSpace bên trong khung `Scale = 10.0`).
+### Giai đoạn 4: Kiểm Tra Chéo & Báo Cáo (Verification)
+- Sau mỗi lượt chạy LISP: đọc lại dữ liệu thật từ DWG ra `.txt` **VÀ/HOẶC** gọi `view_zoom_window` + `view_screenshot` tại các điểm nút/chi tiết nhỏ để xác nhận bằng mắt (nếu AutoCAD không bị minimize).
+- Báo cáo cuối ngắn gọn: liệt kê đã làm gì, layer/block/số lượng, các điểm cần user kiểm tra thêm, và luôn ghi rõ trạng thái lưu file (**"File chưa lưu"** nếu chưa có lệnh lưu).
 
 ---
 
-## 4. Năm Nguyên Tắc Sắt Khi Tự Động Hóa AutoCAD (Golden Rules)
+## 4. QUY ƯỚC LAYER & DIMSTYLE NỀN TẢNG (TÓM TẮT NHANH)
 
-1. **Không tự ý lưu đè (`No Unconfirmed _QSAVE`):** Chỉ lưu bản vẽ khi đã hoàn tất kiểm tra hình ảnh hoặc có yêu cầu từ người dùng.
-2. **Làm phẳng $Z = 0$ & Khép kín Polyline trước khi Hatch:**
-   - Luôn đưa toàn bộ đối tượng về $Z = 0.0$ (`ZZZ`) trước khi bắt điểm.
-   - Mọi phân đoạn tường/cổ móng/lớp vữa phải là `LWPOLYLINE` có `Closed = :vlax-true`.
-3. **Không gọi lệnh mở hộp thoại GUI (`No Dialog Freeze`):**
-   - Tuyệt đối không gửi lệnh `HATCH`, `INSERT`, `LAYER` mở hộp thoại qua `SendCommand`. Luôn dùng ActiveX COM (`vla-AddHatch` + `AppendOuterLoop` + `Evaluate`, `vla-InsertBlock`, `entmakex`) hoặc tiền tố `_.-`.
-4. **Dùng Script Generator (`.mjs` / `.py`) sinh file `.lsp` cho các hạng mục lặp lại:**
-   - Với bản vẽ có nhiều cấu kiện (như Mặt bằng bu lông neo hoặc hàng chục ô Chi tiết 1/10), luôn viết script Node.js (`.mjs`) hoặc Python đọc mảng dữ liệu cấu kiện để sinh ra file `.lsp` tự động xóa sạch vùng cũ (`Clean Target Zone`) và vẽ lại mới 100%, chống rác và chống trùng đè (`No Duplicate Entities`).
-5. **Đồng bộ Tuyệt đối giữa Mặt bằng Định vị và Chi tiết 1/10:**
-   - Mọi sự khác biệt về **(1) Tiết diện cột/bản mã**, **(2) Góc xoay cột trên mặt bằng ($0^\circ$ vs $90^\circ$)**, hoặc **(3) Cos cao độ đặt chân cột (`FFL`)** đều phải được tách mã chi tiết riêng, khoanh màu riêng trên Mặt bằng định vị và vẽ khớp 100% trên Chi tiết 1/10.
-6. **Chuẩn Hóa Dynamic Block Bu Lông Liên Kết (`STRU_BOLT` / `STRU_NUT`) Mặt Đứng:**
-   - Luôn set **`Bolt Size`** (vd `"M12"`) **trước** rồi set **`2_PLATE_THK`** = tổng bề dày kẹp thực tế (vd **`6.5`** = `5.0 mm` bản mã `ANGLE` + `1.5 mm` thép `C`), tuyệt đối không để mặc định `20.0 mm`.
-   - Gốc `(0,0)` của `STRU_BOLT` là **mặt dưới đầu bulong**; chiều kẹp hướng về đai ốc. Do đó phải đặt `InsertionPoint` tại đúng **mặt tựa đầu bulong** (`yChordOut ± 6.5` khi bản mã vẽ tại `yChordOut ± 1.5` dày `5.0 mm`) để long-đen/đai ốc ép sát khít mép dầm `yChordOut` (không bị hở khe `1.5 mm`).
-   - Toàn bộ thanh giằng chéo `V-50` & bản mã ở đầu nhịp/đầu đua phải đặt tại `±265 mm` (bản mã `±185 .. ±355 mm`) để né hoàn toàn bản mã nối đầu cột (`±132 mm`).
+| Layer | Nhóm đối tượng chính |
+|---|---|
+| `31 Drawing` | Nét chính kiến trúc: tường, cửa, viền mái, bubble trục, ống xối plan |
+| `32 Gridline` | Lưới trục & đường cao độ (`LWPOLYLINE`) |
+| `33 Flange steel` | Thép hình kết cấu / cánh cột H |
+| `34 Main steel` / `37 Purlin` | Khung kèo chính / xà gồ |
+| `41 Steel section` | Máng xối (WIPEOUT), bản mã giàn fascia |
+| `42 Steel plate` | Bản mã đế chân cột, tấm thép liên kết |
+| `21 Dim` | Đường kích thước (`ATAD1-<scale>`) |
+| `22 Hatch` | Hatch nền/cửa (ngạch cửa Color 149), block thiết bị/site, hatch kính |
+| `23 Tole Hatch` | Hatch tôn (`STEEL`) mái & diềm |
+| `12 Text-title` | Tiêu đề bản vẽ |
+| `HIDDEN` | Đường chéo Opening (không block), nét khuất bản mã |
+
+- **DimStyle:** Dạng `ATAD1-<mẫu số tỉ lệ>` (tạo bằng `(mcp:ensure-dimstyle scale "ATAD1-1")` hoặc `c:DS`).
+
+---
+
+## 5. QUY TẮC AN TOÀN MCP AUTOCAD (GOLDEN RULES)
+
+1. **KHÔNG tự động Save (`drawing_save`):** Chỉ lưu file khi User ra lệnh rõ ràng ("Ctrl+S", "save", "lưu file").
+2. **Hạn chế của `system_run_lisp`:** Tool này chỉ chạy biểu thức đọc thuần túy (`entget`, `getvar`, `vla-get-*`); nó **CHẶN** `load`, `vlax-for`, `vla-item`, `vla-get-blocks`. Mọi xử lý đọc/ghi phức tạp PHẢI viết thành file `.lsp` và nạp qua `system_run_command` theo cú pháp `(load "C:/path/file.lsp") TEN_LENH ` (có dấu cách ở cuối).
+3. **Timeout 60s khi `REGEN` / file nặng:** Nếu `system_run_command` báo timeout, AutoCAD có thể vẫn đã thực thi xong — **BẮT BUỘC đọc/kiểm tra lại DWG trước khi chạy lại** để tránh nhân đôi đối tượng.
+4. **Hành vi `vla-Copy` khi lệch vị trí:** Nếu sao chép đối tượng chứa Dynamic Properties/Block cần khớp chuẩn gốc, kiểm tra lại `InsertionPoint` và thuộc tính sau khi copy.
+5. **Tôn trọng dữ liệu chi tiết trong 9 Skills:** Các công thức cụ thể (công thức chân cột $L = W + 2t_f + 20$, quy tắc `MIRROR` tag cao độ chống clash, tọa độ `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, hatch tôn `135°`/`45°`, v.v.) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.

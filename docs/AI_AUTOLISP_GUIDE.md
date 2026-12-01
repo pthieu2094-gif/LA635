@@ -1,189 +1,117 @@
-# CẨM NANG HƯỚNG DẪN AI SỬ DỤNG BỘ CÔNG CỤ AUTOLISP (DỰ ÁN LA635)
+# HƯỚNG DẪN TÍCH HỢP & TÁI SỬ DỤNG AUTOLISP / SCRIPT CHO AI (MỌI DỰ ÁN CAD)
 
-> **Dành cho:** AI Assistant (Antigravity) & Kỹ sư triển khai CAD  
-> **Repository:** [https://github.com/pthieu2094-gif/LA635](https://github.com/pthieu2094-gif/LA635)  
-> **Thư mục mã nguồn:** `scripts/lisp/`  
-> **Phiên bản:** 2.0 (Cập nhật toàn bộ thư viện CAD thực chiến)
+> Thư viện công cụ tập trung tại `scripts/lisp/`, tự động nạp toàn bộ bằng `acaddoc.lsp` hoặc lệnh **`LA635_LOAD`** (nạp `_common` trước tiên, sau đó đến 9 module chuyên ngành).
 
 ---
 
-## 1. NGUYÊN TẮC BẮT BUỘC KHI AI THAO TÁC AUTOCAD
+## 0. PHÂN LOẠI NHÃN AN TOÀN KHI AI GỌI QUA MCP (BẮT BUỘC ĐỌC)
 
-1. **Tuyệt đối không tự ý lưu đè bản vẽ:**
-   - Khi chỉnh sửa hoặc chạy LISP tự động, **chỉ lưu file `LA325.dwg` khi người dùng đã xác nhận hoặc khi hoàn thành toàn bộ quy trình kiểm tra**.
-2. **Luôn làm phẳng bản vẽ 2D về $Z = 0$:**
-   - Trước khi đo đạc, gióng hàng, bắt điểm hoặc hatch, luôn nạp và chạy `TT_CHUYEN_Z_VE_0.lsp` (lệnh `ZZZ`) để đưa toàn bộ tọa độ $Z$ về $0.0$.
-3. **Tránh kẹt Command Prompt (Dialog Freeze):**
-   - Không gọi lệnh kích hoạt hộp thoại (GUI dialog) qua `SendCommand`. Luôn dùng dạng dòng lệnh có dấu gạch ngang phía trước: `_.-HATCH`, `_.-INSERT`, `_.-LAYER`, `_.-PURGE`.
-   - Khi tạo Hatch qua ActiveX COM, ưu tiên dùng phương thức `ModelSpace.AddHatch(0, "LINE", True)` kết hợp `AppendOuterLoop` thay vì gõ lệnh `HATCH` thô.
-4. **Phòng tránh trùng đè đối tượng (Duplicate Entities):**
-   - Khi mirror, copy hoặc chạy lisp nhân bản, luôn kiểm tra số lượng đối tượng trước và sau để phát hiện trùng nét.
+Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải kiểm tra nhãn của tool:
+
+| Nhãn | Ý nghĩa | Cách AI sử dụng |
+|---|---|---|
+| **`[MCP-AUTO]`** | Lệnh không đòi chọn chuột tương tác, chạy thẳng được qua `system_run_command` (hoặc truyền đủ đối số trên dòng lệnh). | Gọi trực tiếp qua `(load ...)` hoặc sau `LA635_LOAD`. |
+| **`[LIB-FUNC]`** | Hàm AutoLISP thuần (`mcp:*`, `_zml:*`, `MakeInsert`, `LM:*`) nhận tọa độ/vla-object làm tham số. | Gọi trực tiếp bên trong file `.lsp` batch do AI tạo ra — **KHÔNG tự viết lại**. |
+| **`[INTERACTIVE-PICK]`** | Tool thiết kế cho **họa viên CAD bấm chuột** (`getpoint`, `entsel`, `nentsel`, `ssget` thủ công). | **CẤM AI gọi trần qua `system_run_command`** (sẽ treo AutoCAD chờ click chuột!). AI chỉ đọc để lấy logic/công thức, gọi hàm con `[LIB-FUNC]` bên trong (nếu có), hoặc hướng dẫn User tự gõ lệnh. |
 
 ---
 
-## 2. BẢNG TRA CỨU DANH MỤC 9 MODULE AUTOLISP (`scripts/lisp/`)
+## 1. MODULE CỐT LÕI: `_common/cad_mcp_lib.lsp` `[LIB-FUNC]`
 
-### Module 1: `architecture/` — Tiện ích Kiến trúc
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TT_DOOR.lsp` | `door` | Vẽ & chèn cửa đi kiến trúc theo kích thước chuẩn | Khi tạo các cửa đi lọt lòng trên tường |
-| `TT_STAIRCASE_V1.lsp` | `cc` | Tự động tính toán & chia bậc cầu thang | Khi vẽ cầu thang bộ, mặt cắt thang, mặt bằng thang |
-| `TT_VE_DO_DOC_SLOPE.lsp` | `S1` | Vẽ tam giác độ dốc và ghi chú $i\%$ | Khi thể hiện hướng dốc và độ dốc mái thoát nước |
-| `TT_DRAW_SLOPE_XLINE.lsp` | `s2` | Bắn tia dóng `XLINE` theo góc nghiêng dốc mái | Khi dựng mặt đứng/mặt cắt mái tôn |
-| `Pick_Dien_Tich_Phong.lsp` | `32` | Pick điểm tính diện tích phòng và ghi vào text | Khi tính diện tích phòng để ghi chú trên mặt bằng |
+Được nạp **đầu tiên** bởi `LA635_LOAD`. Mọi script AI sinh ra đều phải ưu tiên gọi trực tiếp các hàm này:
 
-### Module 2: `structure/` — Tiện ích Kết cấu & Thép tiền chế
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TT_DAT_COT_TRUC.lsp` | `SCL1` | Tự động đặt cột vào các giao điểm lưới trục | Khi dựng mới hệ kết cấu cột tầng 1 hoặc tầng 2 |
-| `Q_TRUC_PRO.lsp` | `R1`, `R2`, `R3`, `R4` | Tiện ích nâng cao dựng trục kết cấu | Khi vẽ các hệ trục phụ hoặc trục xiên |
-| `VLT_Ve_Luoi_Truc_V7.VLX` | `VLT` | Bộ công cụ vẽ lưới trục tự động V7 | Dựng hệ trục định vị nhanh |
-| `DLT_Danh_So_Luoi_Truc.VLX` | `DLT` | Đánh số và chữ cái bong bóng trục tự động | Khi đổi tên trục 1..8 hoặc A..C |
-| `TT_COT_DAM_MC6.lsp` | `fc`, `wc`, `BMC6`, `DMC6`, `ST` | Vẽ cột, dầm, liên kết mặt cắt thép MC6 | Triển khai chi tiết khung nhà thép |
-| `TT_VE_MAT_CAT_THEP_TO_HOP.lsp` | `VI` | Vẽ mặt cắt thép tổ hợp hình chữ I/H | Khi vẽ dầm thép chính và cột thép tổ hợp |
-| `TT_VE_GIANG_X.lsp` | `x1`, `x2` | Vẽ hệ giằng chéo X (Bracing) | Triển khai giằng mái và giằng cột |
-| `TT_TI_GIANG_2V25.lsp` | `TI` | Vẽ chi tiết ti giằng xà gồ 2V25 | Chi tiết liên kết xà gồ mái |
-| `TT_V45_KEO_TI.lsp` | `VKN`, `VKD` | Vẽ thép góc V45 chống lật / kéo ti | Chi tiết giằng xà gồ biên |
-| `TT_SLOT_HOLE.lsp` | `OV` | Vẽ lỗ oval bu lông liên kết (Slot hole) | Mặt cắt chi tiết liên kết chân cột / dầm |
-| `TT_BU_LONG_NEO_V4.VLX` | `BLN` | Vẽ bu lông neo chân cột tự động V4 | Chi tiết móng và chân cột thép |
-| `TT_DUONG_BAO_BU_LONG.lsp` | `BDT` | Vẽ đường bao liên kết bu lông | Chi tiết mặt cắt liên kết bu lông |
-| `TT_BAN_MA_NGAM.lsp` | `BMN` | Vẽ bản mã ngầm chân cột | Chi tiết kết cấu ngầm |
-| `TT_ENDPLATE_SIKAGROUT.lsp` | `1E` | Vẽ chi tiết bản mã đầu cột Endplate và lớp vữa SikaGrout | Chi tiết gối dầm / chân cột |
-| `TT_BRACING_X.VLX` | `BRC` | Bộ công cụ vẽ hệ giằng X tự động | Dựng giằng không gian 3D/2D |
-| `TT_LIEN_KET_DAU_HOI_EW1.VLX` | `EW1` | Dựng chi tiết liên kết đầu hồi nhà xưởng | Chi tiết khung đầu hồi Trục 1 & Trục 8 |
-| `TT_PORTAL.VLX` | `PORTAL` | Vẽ khung Tiền chế Portal Frame | Dựng sơ đồ khung ngang nhà xưởng |
-| `TT_TIET_DIEN_TD1.lsp` | `TD1` | Thể hiện ký hiệu tiết diện thép | Ghi chú quy cách thép trên mặt cắt |
-| `TT_BAN_MA_PLATE.lsp` | `BM` | Vẽ bản mã liên kết phẳng | Chi tiết bản mã nút khung |
-| `TT_MC1.VLX`, `MC3`, `MC4`, `MC6` | `MC1`..`MC6` | Bộ thư viện vẽ các loại mặt cắt kết cấu thép chuẩn | Triển khai hồ sơ kết cấu thép hoàn chỉnh |
-| `Tien_Ich_Ve_Ket_Cau.lsp` | `CLD`, `mc`, `ov`, `VI`, `CB`... | Bộ lệnh tắt thao tác kết cấu | Thao tác nhanh với các cấu kiện thép |
-
-### Module 3: `annotation/` — Ghi chú Kích thước & Cao độ
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TT_TAO_DIM.lsp` | `DS` | Khởi tạo hệ thống DimStyle kiến trúc chuẩn | Khởi tạo style kích thước chuẩn khi mở file |
-| `TONG_HOP_Chinh_Dim_Layer.lsp` | `DS`, `TOP`, `HI`, `Q1`, `Q2`... | Bộ lệnh tắt căn chỉnh đường kích thước | Căn lề, đổi chân dim, chuyển layer dim |
-| `TT_TDTL_LAYER_DIM.lsp` | `TDTL` | Chuyển layer và đổi tỉ lệ Dim nhanh | Đưa toàn bộ kích thước về layer `21 Dim` |
-| `TT_SPACE_DIM.lsp` | `SD` | Dóng đều khoảng cách các hàng Dim (Space Dim) | Tránh các hàng dim đè sát nhau hoặc lệch khoảng cách |
-| `Auto_Cut_Dimension_CD_BD.lsp` | `CD`, `BD` | Cắt ngắn chân dim (`CD`) và bẻ chân dim (`BD`) | Xử lý chân dim đâm xuyên qua tường / thiết bị |
-| `TT_TEXT_DIM_BELOW.lsp` | `TD` | Thêm dòng chữ ghi chú bên dưới đường dim | Ghi chú "THÔNG THỦY", "TIM TƯỜNG", "KT" |
-| `TT_UPDATE_CAO_DO.lsp` | `CAODO` | Cập nhật tự động ký hiệu và trị số cao độ | Mặt đứng và mặt cắt khi thay đổi cốt sàn |
-| `TT_CANH_LEADER_TEXT.lsp` | `all`, `alr` | Căn lề trái / phải cho Leader và Text | Căn thẳng hàng khối ghi chú chỉ dẫn |
-| `TT_ADD_LEADER.lsp` | `AD1` | Thêm nhanh đường dẫn chú thích Leader | Thêm mũi tên trỏ vào chi tiết |
-| `TT_TAG_MULTILEADER.lsp` | `TAG` | Gắn tag Multileader tự động | Đánh số chi tiết hoặc mã cấu kiện |
-| `LISP_TAG_GHI_CHU.lsp` | `TG` | Gắn tag ghi chú vật liệu | Ghi chú lớp hoàn thiện sàn/mái |
-| `TT_KHOANH_MAY_REV.lsp` | `REV` | Vẽ đám mây Revision ghi chú sửa đổi | Khoanh vùng thay đổi theo comment |
-
-### Module 4: `text_tables/` — Xử lý Văn bản, Bảng biểu & Thuộc tính Block
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TT_COPY_TEXT.lsp` | `d1` | Copy nội dung text nguồn sang text đích | Sao chép tên phòng, mã cấu kiện trong 1 click |
-| `TONG_HOP_Chinh_Sua_Text.lsp` | `TC`, `tv`, `yu`, `YY`, `XO`, `TY` | Căn chỉnh lề, đổi hoa/thường, sửa chuỗi | Chuẩn hóa toàn bộ text về cùng format |
-| `Tien_Ich_Text_Toan_Dien.lsp` | `RT`, `CTT`, `ct`, `OD`, `TKT`... | Cộng trừ số trong text, tính toán, thống kê | Xử lý bảng tính, cộng khối lượng trực tiếp trên CAD |
-| `Copy_Tang_Dan_COT.lsp` | `cot` | Copy text có số/chữ cái tăng dần tự động | Đánh số thứ tự bậc thang, cọc, cửa, trục |
-| `TT_CONVERT_FIELD_TO_TEXT.lsp` | `f2t` | Chuyển Dynamic Field thành Text tĩnh | Chống lỗi nhảy số `####` khi mang sang máy khác |
-| `Edit_Truc_Tiep_Text_ATT.lsp` | `edt`, `edt1` | Sửa text trong Block Attribute trực tiếp | Sửa thông tin khung tên không cần bật dialog |
-| `Match_Text_Vao_ATT_Block.lsp` | `t2a`, `t2a1` | Gán nội dung text ngoài vào thuộc tính block | Cập nhật tên bản vẽ hàng loạt từ danh sách |
-| `Thong_Ke_Text_Ra_Bang.lsp` | `tkt` | Quét text trên bản vẽ và xuất ra bảng CAD | Lập bảng danh mục phòng, bảng thông kê |
-| `Xuat_Toa_Do_CAD_Excel_XTD.lsp` | `XTD` | Pick điểm xuất bảng tọa độ X, Y ra CAD/Excel | Lập bảng tọa độ cọc móng, định vị công trình |
-| `Xuat_Toa_Do_Nhieu_Doi_Tuong_ATX.lsp` | `atx` | Xuất tọa độ hàng loạt đối tượng ra Excel | Trích xuất dữ liệu tim cột, tim cọc sang Excel |
-| `TT_XUAT_DANH_SACH_BAN_VE.lsp` | `eatt` | Quét khung tên xuất danh sách bản vẽ | Lập bảng mục lục hồ sơ phát hành |
-| `TT_XUAT_DANH_SACH_KHUNG_TEN_ATAD.lsp` | `EAT1` | Xuất danh sách khung tên chuẩn ATAD | Quét nhanh khung tên công trình nhà xưởng |
-
-### Module 5: `blocks/` — Quản lý & Hiệu chỉnh Block
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `LM_ChangeBlockBasePoint.lsp` | `CBP`, `CBC` | Đổi điểm đặt block mà **không làm lệch vị trí** | Sửa tâm cột, mép cửa mà bản vẽ không bị xê dịch |
-| `LM_CopyRenameBlock.lsp` | `cb`, `rr` | Nhân bản và đổi tên block trực tiếp | Tạo biến thể mới (VD: cửa mở ngược, cửa kích thước khác) |
-| `DTB_Doi_Ten_Block.lsp` | `DTB` | Đổi tên định danh Block trong cơ sở dữ liệu | Chuẩn hóa tên block theo quy ước dự án |
-| `TT_THAY_THE_BLOCK.lsp` | `TTB` | Thay thế hàng loạt block này bằng block khác | Thay block thiết bị WC, block đèn, block cửa |
-| `TT_RENAME_BLOCK_RB1.lsp` | `RB1` | Đổi tên block nhanh chóng | Quản lý tên block gọn gàng |
-
-### Module 6: `cad_cleanup/` — Làm sạch & Chuẩn hóa Hình học 2D
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TT_CHUYEN_Z_VE_0.lsp` | `ZZZ` | Đưa toàn bộ đối tượng về mặt phẳng $Z = 0$ | Bắt buộc chạy đầu tiên để chống lỗi bắt điểm xiên |
-| `joinline.lsp` | `nn` | Nối Line/Arc rời rạc thành Polyline kín (`Closed`) | Bắt buộc chạy trước khi Hatch tường |
-| `tl.lsp` | `TL` | Đo & tính tổng chiều dài nhiều đoạn nét chọn lọc | Đo tổng chiều dài tường, chu vi phòng, chiều dài dây |
-| `Break_Curve_Tai_1_Diem_BRN.lsp` | `brn` | Bẻ ngắt đường tại đúng 1 điểm pick chuột | Cắt tường, ngắt dầm mà không làm mất đoạn nét |
-| `Rai_Doi_Tuong_RDT.lsp` | `rdt` | Rải đều đối tượng theo đường dẫn / khoảng cách | Rải xà gồ, rải đèn, rải bố trí thiết bị |
-| `LC_Chuyen_Ve_ByLayer.lsp` | `lc` | Chuyển toàn bộ màu sắc, nét vẽ về `ByLayer` | Chuẩn hóa bản vẽ nhận từ bên ngoài về đúng layer |
-| `TT_CANH_DIEM_DAU_LINE.lsp` | `BLB`, `BLT`, `BLL`, `BLR` | Căn gióng đầu mút line theo 4 hướng | Làm phẳng mép tường, căn đều các đầu dầm |
-| `TT_SNAP_ON.lsp` | `5` | Bật toàn bộ chế độ Osnap bắt điểm chuẩn | Đảm bảo độ chính xác khi vẽ thủ công |
-| `TT_BUI_THANH_TRI.lsp` | `tri`, `d1`, `r1`... | Thư viện lệnh tổng hợp Bùi Thanh Trí | Bộ phím tắt tốc độ cao |
-| `TT_SHOW_DXF_CODE.lsp` | `show` | Hiển thị mã DXF của đối tượng được pick | Tra cứu entity data (DXF group codes) để debug |
-
-### Module 7: `layers_views_print/` — Quản lý Layer, Viewport & In ấn
-| File LISP | Lệnh gọi | Công năng | Khi nào AI nên dùng? |
-| :--- | :--- | :--- | :--- |
-| `TONG_HOP_Chuyen_Layer.lsp` | `31`, `22`, `21`, `11`, `32`... | Phím số chuyển nhanh layer | Chuyển nhanh layer đối tượng chỉ bằng 1 phím gõ |
-| `TT_LAYON_ALL.lsp` | `T5` | Bật lại toàn bộ layer đang bị ẩn | Khi cần rà soát lại toàn cảnh bản vẽ |
-| `FFx_Loc_Doi_Tuong.lsp` | `FF`, `ffd`, `fft`, `ffh`... | Lọc chọn nhanh đối tượng tương tự | Chọn riêng tất cả Dim (`ffd`), Text (`fft`), Hatch (`ffh`) |
-| `TT_TIEN_ICH_KHAC.lsp` | `InVis`, `Vis`, `SF`, `EE`... | Ẩn/hiện chọn lọc, xóa nhanh, lọc đối tượng | Giấu tạm đối tượng để vẽ vùng phức tạp |
-| `TT_KHOA_VIEWPORT.lsp` | `W` | Khóa / mở khóa Viewport Layout | Khóa khung nhìn để tránh pan/zoom làm mất tỉ lệ |
-| `VIEWPORT_LOCK_Z.lsp` | `Z` | Tiện ích khóa khung nhìn layout | Khóa bảo vệ bản vẽ Layout trước khi bàn giao |
-| `TT_LAYOUT_MODEL_TAB.lsp` | `MM` | Chuyển nhanh giữa tab Model và Layout | Điều hướng nhanh trong bản vẽ lớn |
-| `TT_FIELD_SCALE_VIEWPORT.lsp` | `FS` | Cập nhật tỉ lệ viewport vào text field | Tự động điền tỉ lệ 1/100, 1/50 vào khung tên |
-| `TT_SCALE_NHANH.lsp` | `GG` | Thay đổi tỉ lệ đối tượng theo hệ số | Scale nhanh chi tiết phóng to |
-| `IN_TPL_MP_Hang_Loat.VLX` | `IN` | In hàng loạt bản vẽ trong Model / Layout ra PDF | Xuất toàn bộ hồ sơ nộp ra file PDF |
-| `convertfont.VLX` | `convertfont` | Chuyển đổi mã font chữ TCVN3 / VNI sang Unicode | Sửa lỗi tiếng Việt bị lỗi font |
-
-### Module 8 & 9: `b01_standards/` & `b02_implementation/`
-- Chứa các LISP đặc thù phục vụ riêng cho công trình B01 (Nhà giặt ủi) và B02 (Nhà bảo dưỡng) như đã nêu tại tài liệu tiến độ.
+| Hàm `[LIB-FUNC]` | Tác dụng |
+|---|---|
+| `(mcp:ensure-dimstyle scaleNum baseStyle)` | Tạo/kích hoạt DimStyle `ATAD1-<scale>` từ `ATAD1-1`. |
+| `(mcp:draw-lwpolyline pts closedP layer colorOpt)` | Vẽ `LWPOLYLINE` DXF an toàn (không lệ thuộc `OSMODE`). |
+| `(mcp:insert-grid-bubble pt txt sc layerName)` | Chèn `ATAD_GRIDLINE_TAG` và điền attribute `SYMBOL`. |
+| `(mcp:draw-linear-dim p1 p2 pDimLine dimStyle layer)` | Vẽ `DIMLINEAR` với `_non` trên layer `21 Dim`. |
+| `(mcp:insert-level-tag pt lvl note sc flipP)` | Chèn `ATAD_LEVEL_TAG` (`LEVEL`/`NOTE`), lật ngược chuẩn bằng `_.MIRROR` + `MIRRTEXT=0` (không dùng XScale âm). |
+| `(mcp:draw-level-line pts)` | Vẽ đường cao độ `LWPOLYLINE` thẳng hoặc gãy khúc (`32 Gridline`) + `DRAWORDER _B`. |
+| `(mcp:insert-downspout x y leng dia)` | Chèn `TT-Dowspout 2021-12-07-D`, set `Leng`/`Diameter`, `DRAWORDER _F`. |
+| `(mcp:set-stru-bolt-props vlaObj boltSize plateThk)` | Set `STRU_BOLT` đúng 2-Pass: Pass 1 `Bolt Size` -> Pass 2 `2_PLATE_THK`. |
+| `(mcp:set-stru-nut-props vlaObj boltSize)` | Set `STRU_NUT` `Bolt Size`. |
+| `(mcp:draw-wipeout-rect p1 p2 layerName)` | Vẽ `LWPOLYLINE` kín -> `_.WIPEOUT _P _Y` sạch. |
+| `(mcp:export-atad-frames blkPattern outTxtPath)` | Auto-Discovery toàn bộ khung `ATAD_FRAME` (hoặc tên truyền vào) trong Model, sort trái->phải, ghi ra `.txt`. |
 
 ---
 
-## 3. CÁC QUY TRÌNH NGHIỆP VỤ MẪU CHO AI (STEP-BY-STEP WORKFLOWS)
+## 2. DANH MỤC CÔNG CỤ THEO MODULE (`scripts/lisp/`)
 
-### Quy trình 1: Tiếp nhận và làm sạch bản vẽ CAD mới
-```mermaid
-flowchart TD
-    A["Mở bản vẽ dwg"] --> B["Chạy ZZZ (TT_CHUYEN_Z_VE_0.lsp) đưa Z về 0"]
-    B --> C["Chạy lc (LC_Chuyen_Ve_ByLayer.lsp) đưa màu về ByLayer"]
-    C --> D["Chạy SCAN_ALL_EXPLODED_HATCH dọn line vụn"]
-    D --> E["Chạy convertfont nếu phát hiện lỗi font tiếng Việt"]
-    E --> F["Bản vẽ sạch chuẩn bị triển khai"]
-```
+### 2.1. Dọn dẹp & Chuẩn hóa Hình học (`cad_cleanup/`)
+| File | Lệnh | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_CHUYEN_Z_VE_0.lsp` | `ZZZ` | `[INTERACTIVE-PICK]` / batch ssget | Ép toàn bộ đối tượng về cao độ `Z = 0` (Flatten). |
+| `joinline.lsp` | `nn` | `[INTERACTIVE-PICK]` | PEDIT Join nối các Line/Arc/Pline chạm đầu thành Polyline liên tục. |
+| `Break_Curve_Tai_1_Diem_BRN.lsp` | `brn` | `[INTERACTIVE-PICK]` | Cắt đối tượng (Line, Pline, Arc...) tại 1 điểm pick. |
+| `LC_Chuyen_Ve_ByLayer.lsp` | `LC` | `[INTERACTIVE-PICK]` | Đưa Color, Linetype, Lineweight về `ByLayer`. |
+| `TT_CANH_DIEM_DAU_LINE.lsp` | `BLB, BLT, BLL, BLR` | `[INTERACTIVE-PICK]` | Căn chỉnh điểm đầu đoạn thẳng theo Bottom/Top/Left/Right. |
+| `Rai_Doi_Tuong_RDT.lsp` | `rdt` | `[INTERACTIVE-PICK]` | Rải đối tượng dọc đường dẫn với bước cố định. |
+| `TT_SNAP_ON.lsp`, `tl.lsp`, `TT_SHOW_DXF_CODE.lsp` | `5`, `TL`, `show` | `[INTERACTIVE-PICK]` | Bật Snap, cắt tỉa `TL`, soi DXF code đối tượng. |
+| `TT_BUI_THANH_TRI.lsp` | Gói tổng hợp | `[INTERACTIVE-PICK]` | Gói tiện ích cá nhân cũ (chứa nhiều tên lệnh trùng `DS, CD, BD, BM, VKN...` — cẩn trọng xung đột!). |
 
-### Quy trình 2: Triển khai Tường và Hatch chuẩn mực
-1. Vẽ tim trục bằng layer `32 Gridline`.
-2. Offset hoặc vẽ mép tường bằng layer `31 Drawing`.
-3. Gõ lệnh `nn` (`joinline.lsp`) quét chọn toàn bộ nét tường để nối thành các đường **Closed Polyline**.
-4. Kiểm tra thuộc tính `Closed = True`.
-5. Tạo Hatch mặt cắt tường:
-   - Dùng layer `22 Hatch`.
-   - Pattern: `LINE`, góc $45^\circ$, scale $50.0$.
+### 2.2. Layer, Viewport & In ấn (`layers_views_print/`)
+| File | Lệnh | Nhãn | Chức năng |
+|---|---|---|---|
+| `ZoomModelToLayout.lsp` | `ZML_AUDIT`, `ZML_FIX`, `ZML_ALIGN1`, `ZML_BATCH_MATCH` | `[MCP-AUTO]` (`AUDIT`/`FIX`/hàm `mcp:batch-align-vps-to-frames`) + `[INTERACTIVE-PICK]` (`ALIGN1`/`BATCH_MATCH`) | Kiểm tra DXF 12/68/Lock của toàn bộ Viewport Layout; tự căn tâm khớp khung Model; `mcp:batch-align-vps-to-frames` tự động can đồng loạt toàn bộ Layout. |
+| `TT_FIELD_SCALE_VIEWPORT.lsp` | `FS`, hàm `LM:setattributevalue` | `[INTERACTIVE-PICK]` / `[LIB-FUNC]` | Gán Field `CustomScale` tự động của Viewport vào Attribute khung tên (`ATAD_FRAME`). |
+| `VIEWPORT_LOCK_Z.lsp` / `TT_KHOA_VIEWPORT.lsp` | `Z` / `W` | `[INTERACTIVE-PICK]` | Khóa/mở khóa hiển thị Viewport (`DisplayLocked`). |
+| `TT_LAYON_ALL.lsp` | `T5` | `[MCP-AUTO]` | Bật sáng và mở khóa toàn bộ Layer (`LAYON`, `LAYTHW`). |
+| `FFx_Loc_Doi_Tuong.lsp` | `FF, ffd, fft, ffh, ffb, ffv` | `[INTERACTIVE-PICK]` | Lọc chọn nhanh theo loại đối tượng (Dim, Text, Hatch, Block, Viewport). |
+| `TONG_HOP_Chinh_Layer.lsp` / `TONG_HOP_Chuyen_Layer.lsp` | `31, 32, 33, 21, 22, 41...` | `[INTERACTIVE-PICK]` | Gán nhanh đối tượng chọn về Layer chuẩn ATAD. |
+| `TT_LAYOUT_MODEL_TAB.lsp`, `TT_SCALE_NHANH.lsp`, `TT_TIEN_ICH_KHAC.lsp` | `MM`, `GG`, `KL, WW, SS...` | `[INTERACTIVE-PICK]` | Đổi tab Model/Layout, scale nhanh, ẩn/hiện tạm đối tượng. |
+| `IN_TPL_MP_Hang_Loat.VLX`, `convertfont.VLX` | `IN`, `convertfont` | `[INTERACTIVE-PICK]` | In hàng loạt khung tên TPL/MP; chuyển đổi bảng mã font chữ CAD. |
 
-### Quy trình 3: Bố trí Cửa & Cầu thang
-1. **Cửa đi:** Gõ `door` (`TT_DOOR.lsp`), nhập bề rộng lọt lòng (VD: $900\text{ mm}$, $1200\text{ mm}$), pick điểm mở cửa.
-2. **Cầu thang:** Gõ `cc` (`TT_STAIRCASE_V1.lsp`), nhập bề rộng mặt bậc chuẩn **$250\text{ mm}$**, pick điểm bắt đầu và hướng lên.
-3. Đánh số bậc: Dùng `cot` (`Copy_Tang_Dan_COT.lsp`) để copy số thứ tự $1, 2, 3...$ tự động vào từng bậc thang.
+### 2.3. Quản lý Block (`blocks/`)
+| File | Lệnh | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_THAY_THE_BLOCK.lsp` | `TTB` | `[INTERACTIVE-PICK]` | Thay thế block hàng loạt giữ nguyên tỉ lệ & góc xoay. |
+| `LM_ChangeBlockBasePoint.lsp` | `CBP`, `CBC` | `[INTERACTIVE-PICK]` | Đổi điểm chèn (Base Point) Block không làm dịch vị trí các bản chèn hiện có. |
+| `LM_CopyRenameBlock.lsp` | `cb`, `rr` | `[INTERACTIVE-PICK]` | Copy và đổi tên thành Block mới độc lập. |
+| `DTB_Doi_Ten_Block.lsp`, `TT_RENAME_BLOCK_RB1.lsp` | `DTB`, `RB1` | `[INTERACTIVE-PICK]` | Đổi tên định nghĩa Block / đánh số lại Block. |
 
-### Quy trình 4: Triển khai Kích thước (Dimension) & Cao độ
-1. Thiết lập dim: Gõ `DS` (`TT_TAO_DIM.lsp`).
-2. Kéo kích thước chi tiết và kích thước tổng thể bằng layer `21 Dim`.
-3. Cắt ngắn chân dim: Gõ `CD` (`Auto_Cut_Dimension_CD_BD.lsp`) pick đường cắt để chân dim không đâm vào nét vẽ kiến trúc.
-4. Dóng đều các hàng dim: Gõ `SD` (`TT_SPACE_DIM.lsp`), chọn các đường dim song song để cách đều nhau đều đặn.
-5. Ghi chú cao độ: Gõ `CAODO` (`TT_UPDATE_CAO_DO.lsp`), pick mốc sàn để tự động cập nhật số đo cốt $\pm 0.000$, $+3.600$...
+### 2.4. Kiến trúc (`architecture/`)
+| File | Lệnh | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_DOOR.lsp` | `door` | `[INTERACTIVE-PICK]` | Vẽ nhanh cửa mặt đứng/mặt bằng (tham khảo kích thước khung chuẩn 65mm). |
+| `TT_STAIRCASE_V1.lsp` | `cc` | `[INTERACTIVE-PICK]` | Vẽ cầu thang tự động chia bậc và chiếu nghỉ. |
+| `TT_VE_DO_DOC_SLOPE.lsp` | `S1`, hàm `MakeInsert` | `[INTERACTIVE-PICK]` / `[LIB-FUNC]` | Chèn ký hiệu dốc mái `ATAD_SLOPE_TOP`. |
+| `TT_DRAW_SLOPE_XLINE.lsp` | `s2` | `[INTERACTIVE-PICK]` | Dựng `XLINE` tia dốc mái theo độ dốc %. |
+| `Pick_Dien_Tich_Phong.lsp` | `32` | `[INTERACTIVE-PICK]` | Pick đo diện tích phòng và xuất Text ghi chú. |
 
-### Quy trình 5: Xử lý Block không làm lệch tọa độ
-- **Khi muốn dời tâm block:** Không dùng lệnh `EXPLODE` rồi tạo lại. Sử dụng `CBP` (`LM_ChangeBlockBasePoint.lsp`), pick điểm đặt mới. Toàn bộ các block cùng tên trong bản vẽ sẽ đổi tâm mà **vị trí hình học giữ nguyên 100%**.
-- **Khi muốn tạo cửa mở ngược:** Dùng `cb` (`LM_CopyRenameBlock.lsp`) để nhân bản block sang tên mới (VD: `B02_DOOR_D5_MIRROR`), sau đó mới sửa nét bên trong.
+### 2.5. Kết cấu & Thép hình (`structure/`)
+| File | Lệnh / Hàm | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_SET_STRU_BOLT_M12.lsp` | `FIX_FASCIA_BOLTS_M12`, `(mcp:fix-truss-bolts-in-bbox ...)` | `[MCP-AUTO]` (hàm bbox) / `[INTERACTIVE-PICK]` | Chuẩn hóa `STRU_BOLT` (`M12`, `2_PLATE_THK=6.5`) & `STRU_NUT` (`M12`), dịch flush bù khoảng hở `1.5 mm` nếu cần. |
+| `TT_DUONG_BAO_BU_LONG.lsp` | `BDT` | `[INTERACTIVE-PICK]` | Khoanh đường bao góc bo `FILLET R=250` nét đứt layer `TT-DB` màu đỏ/xanh cho nhóm chân cột bu lông neo. |
+| `TT_BAN_MA_PLATE.lsp`, `TT_BAN_MA_NGAM.lsp` | `BM`, `BMN` | `[INTERACTIVE-PICK]` | Vẽ chi tiết bản mã đế & bản mã ngàm chân cột kết cấu. |
+| `TT_ENDPLATE_SIKAGROUT.lsp` | `1E` | `[INTERACTIVE-PICK]` | Vẽ nhanh bản mã đầu cột kèm vữa chèn `SIKAGROUT`. |
+| `TT_SLOT_HOLE.lsp` | `OV` | `[INTERACTIVE-PICK]` | Vẽ nhanh lỗ oval (Slot Hole) cho liên kết bulông. |
+| `TT_TI_GIANG_2V25.lsp`, `TT_V45_KEO_TI.lsp`, `TT_VE_GIANG_X.lsp` | `TI`, `VKN/VKD`, `x1/x2` | `[INTERACTIVE-PICK]` | Vẽ ty giằng `2V25` (layer `38 Solid rod`), V giằng kèo/xà (`VKN`/`VKD`, layer `36 Tole`), giằng chữ X. |
+| `TT_DAT_COT_TRUC.lsp`, `TT_TIET_DIEN_TD1.lsp`, `TT_VE_MAT_CAT_THEP_TO_HOP.lsp`, `TT_COT_DAM_MC6.lsp` | `SCL1`, `TD1`, `VI`, `fc, wc, BMC6, DMC6, ST` | `[INTERACTIVE-PICK]` | Rải cột, vẽ tiết diện thép chữ I/H tổ hợp & mặt cắt. |
+| `Tien_Ich_Ve_Ket_Cau.lsp`, `Q_TRUC_PRO.lsp`, `VLT_Ve_Luoi_Truc_V7.VLX`, `DLT_Danh_So_Luoi_Truc.VLX`, `TT_PORTAL.VLX`, `TT_BRACING_X.VLX`, `TT_BU_LONG_NEO_V4.VLX`, `TT_MC1..MC6.VLX`, `TT_LIEN_KET_DAU_HOI_EW1.VLX` | `CLD, N, XG...`, `R1..R4`, `VLT`, `DLT`, `PORTAL`... | `[INTERACTIVE-PICK]` | Bộ lệnh dựng khung/lưới/kết cấu VLX tương tác dành cho kỹ sư thao tác tay. |
 
-### Quy trình 6: Đóng gói và Xuất hồ sơ
-1. Chuyển đổi Field thành text tĩnh: Gõ `f2t` (`TT_CONVERT_FIELD_TO_TEXT.lsp`).
-2. Khóa tất cả các khung nhìn Viewport trong layout: Gõ `W` (`TT_KHOA_VIEWPORT.lsp`).
-3. Xuất danh sách bản vẽ: Gõ `eatt` (`TT_XUAT_DANH_SACH_BAN_VE.lsp`) để trích xuất mục lục bản vẽ.
-4. In ấn hàng loạt: Gõ `IN` (`IN_TPL_MP_Hang_Loat.VLX`) để xuất PDF đồng bộ.
+### 2.6. Kích thước & Ghi chú (`annotation/`)
+| File | Lệnh | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_TAO_DIM.lsp` | `DS` | `[MCP-AUTO]` (chạy `(command "_.DS" "100")` nếu cần) / `[INTERACTIVE-PICK]` | Khởi tạo nhanh DimStyle `ATAD1-<scale>` từ `ATAD1-1`. (Khuyến nghị AI dùng `(mcp:ensure-dimstyle ...)`). |
+| `TT_TDTL_LAYER_DIM.lsp`, `TT_SPACE_DIM.lsp`, `TT_TEXT_DIM_BELOW.lsp` | `TDTL`, `SD`, `TD` | `[INTERACTIVE-PICK]` | Dọn layer Dim, căn đều khoảng cách chân Dim (`DIMSPACE`), chèn chữ chú thích dưới đường Dim. |
+| `Auto_Cut_Dimension_CD_BD.lsp` | `CD`, `BD` | `[INTERACTIVE-PICK]` | Cắt chân Dim (`CD`) và gióng hàng chân Dim (`BD`) đồng loạt. |
+| `TT_TAG_MULTILEADER.lsp`, `TT_ADD_LEADER.lsp`, `TT_CANH_LEADER_TEXT.lsp` | `TAG`, `AD1`, `alr`, `all` | `[INTERACTIVE-PICK]` | Đánh tag MultiLeader, thêm mũi tên Leader, căn thẳng hàng Text Leader. |
+| `TT_KHOANH_MAY_REV.lsp`, `TT_UPDATE_CAO_DO.lsp`, `LISP_TAG_GHI_CHU.lsp` | `REV`, `CAODO`, `TG` | `[INTERACTIVE-PICK]` | Khoanh đám mây sửa đổi `REV`, cập nhật cao độ tự động `CAODO`, tag ghi chú. |
 
----
+### 2.7. Bảng biểu & Text (`text_tables/`)
+| File | Lệnh / Hàm | Nhãn | Chức năng |
+|---|---|---|---|
+| `TT_SYNC_DRAWING_LIST.lsp` | `SYNC_DWG_LIST`, `(mcp:sync-drawing-list ...)` | `[MCP-AUTO]` (hàm) / `[INTERACTIVE-PICK]` (lệnh) | Quét Attribute khung tên (`NO.`, `DRAWINGNAME`, `REV`) và tự động điền/sắp xếp bảng `ACAD_TABLE` Drawing List. |
+| `TT_XUAT_DANH_SACH_KHUNG_TEN_ATAD.lsp`, `TT_XUAT_DANH_SACH_BAN_VE.lsp` | `EAT1`, `eatt` | `[INTERACTIVE-PICK]` | Xuất danh sách khung tên ATAD / bản vẽ ra bảng CAD hoặc Excel. |
+| `TT_CONVERT_FIELD_TO_TEXT.lsp`, `Copy_Tang_Dan_COT.lsp`, `TT_COPY_TEXT.lsp` | `f2t`, `cot`, `d1` | `[INTERACTIVE-PICK]` | Chuyển Field sang Text tĩnh, copy text tăng số thứ tự (`cot`), copy ghi đè (`d1`). |
+| `Edit_Truc_Tiep_Text_ATT.lsp`, `Match_Text_Vao_ATT_Block.lsp`, `Thong_Ke_Text_Ra_Bang.lsp` | `edt`, `t2a`, `tkt` | `[INTERACTIVE-PICK]` | Sửa nhanh Attribute, gán Text vào Attribute, thống kê Text ra bảng. |
+| `Xuat_Toa_Do_CAD_Excel_XTD.lsp`, `Xuat_Toa_Do_Nhieu_Doi_Tuong_ATX.lsp` | `XTD`, `atx` | `[INTERACTIVE-PICK]` | Xuất tọa độ tâm/đỉnh đối tượng sang Excel. |
+| `Tien_Ich_Text_Toan_Dien.lsp`, `TONG_HOP_Chinh_Sua_Text.lsp` | `RT`, `CTT`, `TC`... | `[INTERACTIVE-PICK]` | Xoay text, tìm & thay thế text hàng loạt (Lưu ý: cả 2 file cùng định nghĩa `TC`). |
 
-## 4. XỬ LÝ SỰ CỐ & GOTCHAS KHI AI GỌI LISP TỰ ĐỘNG
-
-| Tình huống / Lỗi | Nguyên nhân | Giải pháp xử lý |
-| :--- | :--- | :--- |
-| **Command prompt bị treo (Kẹt dòng lệnh)** | LISP gọi hàm `(getpoint)` hoặc `(getstring)` mà không nhận được input, hoặc prompt đang ở trong lệnh con | Gửi chuỗi `\e\e` (tương đương 2 lần bấm phím ESC) qua ActiveX `SendCommand` để thoát lệnh |
-| **Hatch báo lỗi `Unknown pattern`** | Lệnh `HATCH` AutoCAD phiên bản mới yêu cầu định dạng tên pattern khác nhau giữa các locale | Dùng phương thức COM `ModelSpace.AddHatch(0, "LINE", True)` kèm `AppendOuterLoop` và `Evaluate()` |
-| **Bắt điểm bị lệch trong không gian 3D** | Bản vẽ có đối tượng mang cao độ $Z \ne 0$ | Chạy ngay `ZZZ` (`TT_CHUYEN_Z_VE_0.lsp`) trước khi bắt điểm |
-| **Block bị nhảy vị trí lung tung khi đổi tên** | Do đổi base point thủ công trong Block Editor mà không bù vector dời | Luôn dùng `CBP` (`LM_ChangeBlockBasePoint.lsp`) để bảo toàn tọa độ thế giới |
-| **Tường không hatch được** | Polyline viền tường chưa khép kín (`Closed = False`) | Chạy lệnh `nn` (`joinline.lsp`) để hàn kín toàn bộ mút hở |
-| **File `.dwg` bị lock khi Git thao tác** | AutoCAD đang mở file và giữ lock độc quyền | Dùng MCP tool `drawing_close` để đóng tạm bản vẽ trước khi Git merge/rebase, sau đó mở lại bằng `drawing_open` |
+### 2.8. Công cụ Dự án & Tham khảo (`b01_standards/`, `b02_implementation/`, `scripts/b01_anchor_bolts/`, `scripts/python/`)
+- **`b01_standards/`** (`dumpf.lsp`, `dumpg.lsp`, `inspect_b01_standards.lsp`): Lệnh `DUMPF`, `DUMPG`, `INSPECT_B01_STANDARDS` `[MCP-AUTO]` làm mẫu LISP tự động đọc/trích xuất layer/dimstyle/block chuẩn của dự án ra file `.txt`.
+- **`b02_implementation/`** (`clean_all_exploded_hatch.lsp` -> `SCAN_ALL_EXPLODED_HATCH` `[MCP-AUTO]`; `b02grid.lsp`, `draw_b02_plan.lsp`, `anno_b02_plan.lsp`, `draw_b02_roof.lsp`, `draw_b02_elevs.lsp`, `anno_b02_elevs.lsp`, `fix_three_issues.lsp`): Các script triển khai B02 để AI **đọc đối chiếu logic** khi làm dự án mới (không chạy nguyên xi tọa độ B02 cho nhà khác!).
+- **`scripts/b01_anchor_bolts/`**: `deploy_project_aligned.lsp` / `gen_project_aligned.mjs`, `deploy_views_1_10.lsp` / `gen_views_1_10.mjs`, `patch_sheet1_a2a.lsp` (mẫu generator Node.js sinh file LISP cho Anchor Bolt Plan & Detail).
+- **`scripts/python/`**: `process_all_walls_and_hatch.py`, `execute_mirror_wc.py`, `create_rolling_blocks.py`, `create_window_blocks.py`, `fix_all_issues.py`, `capture_screen.py` (mẫu automation Python COM / xử lý tường / hatch / block cửa).

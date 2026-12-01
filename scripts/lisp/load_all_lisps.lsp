@@ -11,6 +11,7 @@
   )
   
   (setq modules '(
+    "_common"
     "cad_cleanup"
     "layers_views_print"
     "blocks"
