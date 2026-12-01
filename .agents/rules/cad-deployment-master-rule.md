@@ -23,7 +23,7 @@ Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt S
 | **Mặt bằng Bu lông neo (Plan)** | `cad-anchor-bolt-plan` | mặt bằng bu lông, anchor bolt plan, chân cột, bản mã đế, khoanh nhóm |
 | **Chi tiết Bu lông neo (Mặt bằng)** | `cad-anchor-detail-plan` | chi tiết bu lông, detail anchor, 1/10, tag lục giác, out side / in side |
 | **Chi tiết Bu lông neo (Mặt cắt)** | `cad-anchor-detail-section` | mặt cắt bu lông, section anchor, sikagrout, bê tông đài móng |
-| **Hệ Giàn Thép & Xà gồ Fascia** | `cad-steel-fascia-truss` | hệ giàn, fascia truss, V50, ANGLE, STRU_BOLT, STRU_NUT, xà gồ |
+| **Hệ Giàn Thép & Xà gồ Fascia** | `cad-steel-fascia-truss` | hệ giàn, mặt dựng, fascia truss, end bay, V50, ANGLE, STRU_BOLT, STRU_NUT, xà gồ, sagrod |
 | **Mặt bằng Giằng mái (Roof Bracing)** | `cad-steel-roof-bracing` | giằng mái, roof bracing, giằng X, ROD D20, ROD D16, T100x2.5, thanh chống |
 | **Viewport Paper Space (Model -> Layout)** | `cad-viewport-zoom` | zoom viewport, mview, paper space, layout, lệch DXF 12, khóa viewport |
 
@@ -108,7 +108,7 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
    - **Lỗi hiển thị `ByBlock` trong `block_define`:** Hình học tạo qua `block_define` mặc định mang `Color = ByBlock (0)`, nên dù đặt ở layer `22 Hatch` vẫn ăn màu của block cha (`31 Drawing`). Với mọi nét hatch/nan/kính cần lên màu theo layer `22 Hatch`, bắt buộc gọi thêm `entity_set_properties` đặt **`color = 256 (ByLayer)`** và **`lineweight = "ByLayer"`**.
    - **`entity_create_wipeout` không hỗ trợ trên COM:** Luôn dùng `mcp:draw-wipeout-rect` (`LWPOLYLINE` kín + `_.WIPEOUT _P _Y`).
 5. **Hành vi `vla-Copy` khi lệch vị trí:** Nếu sao chép đối tượng chứa Dynamic Properties/Block cần khớp chuẩn gốc, kiểm tra lại `InsertionPoint` và thuộc tính sau khi copy.
-6. **Tôn trọng dữ liệu chi tiết trong Skills:** Các công thức cụ thể (chân cột $L = W + 2t_f + 20$, `MIRROR` tag cao độ chống clash, `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, hatch tôn `135°`/`45°`, cửa mặt đứng theo mặt bằng, giằng X mái lùi nút...) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.
+6. **Tôn trọng dữ liệu chi tiết trong Skills:** Các công thức cụ thể (chân cột $L = W + 2t_f + 20$, `MIRROR` tag cao độ chống clash, `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, tất cả end bay có `V50` trên/dưới, `Sagrod D12` dày `12mm` với bay `<= 6.5m` mặc định 1 hàng và bay `> 6.5m` BẮT BUỘC hỏi lại User số hàng, hatch tôn `135°`/`45°`, cửa mặt đứng theo mặt bằng, giằng X mái lùi nút...) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.
 
 ---
 

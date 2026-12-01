@@ -12,7 +12,7 @@ Không gian làm việc này được thiết kế chuẩn hóa để triển kh
   5. `cad-anchor-bolt-plan` — Mặt bằng bu lông neo, giải mã tiết diện thép `H.tw-B.tf` ($W$ lọt lòng), bản mã $L = W+2t_f+20$, đóng block cụm chân cột, khoanh nét đứt & hex tag.
   6. `cad-anchor-detail-plan` — Chi tiết mặt bằng 1/10 (plan + section ghép cặp), callout, `OUT SIDE`/`IN SIDE`, thứ tự block wipeout/attdef.
   7. `cad-anchor-detail-section` — Mặt cắt chi tiết bu lông neo, `SIKAGROUT 50mm`, bê tông đài móng `AR-CONC`, `FFL`, leaders.
-  8. `cad-steel-fascia-truss` — Hệ giàn fascia `MLINE V50`, bản mã `ANGLE t=5mm`, quy tắc 2-Pass `STRU_BOLT` (`Bolt Size` -> `2_PLATE_THK=6.5` tại `yChordOut ± 6.5`), `STRU_NUT`.
+  8. `cad-steel-fascia-truss` — Hệ giàn fascia `MLINE V50` (end bay đủ `V50` trên & dưới), `Sagrod D12` (`LWPOLYLINE` dày `12mm`: bay `<= 6.5m` = 1 hàng, bay `> 6.5m` hỏi User), bản mã `ANGLE t=5mm`, quy tắc 2-Pass `STRU_BOLT` (`Bolt Size` -> `2_PLATE_THK=6.5` tại `yChordOut ± 6.5`), `STRU_NUT`.
   9. `cad-steel-roof-bracing` — Mặt bằng giằng mái (`ROOF BRACING PLAN`): khung kèo/cột `33 Flange steel`, giằng X lùi nút `34 Border (bold wide)_Bracing_Flashing`, thanh chống `T100/T120` (`HIDDEN`), `ROD` & leader từ `01. INPUT/`.
   10. `cad-viewport-zoom` — Audit & căn khít Viewport Model -> Layout (`ZML_AUDIT`, `ZML_FIX`, `ZML_ALIGN1`, `ZML_BATCH_MATCH`, `FS`, `Z`).
 

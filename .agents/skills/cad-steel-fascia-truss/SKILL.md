@@ -1,32 +1,53 @@
 ---
 name: cad-steel-fascia-truss
-description: Triển khai hệ giàn thép fascia & xà gồ: quy tắc hướng vẽ MLINE V50, bản mã ANGLE t=5mm, quy tắc 2-Pass Dynamic Block STRU_BOLT (M12 rồi 2_PLATE_THK=6.5) đặt tại yChordOut ± 6.5, né bản mã đầu cột tại ±265mm và kiểm tra chéo 5 điểm.
+description: Triển khai hệ giàn thép fascia & xà gồ: chia panel chẵn chữ V, V-50x1.5 cho tất cả end bay (trên & dưới), quy tắc Sagrod D12 dày 12mm (bay <= 6.5m mặc định 1 hàng, bay > 6.5m BẮT BUỘC hỏi user số hàng), bản mã ANGLE t=5mm, quy tắc 2-Pass Dynamic Block STRU_BOLT (M12 rồi 2_PLATE_THK=6.5) đặt tại yChordOut ± 6.5, né bản mã đầu cột tại ±265mm và kiểm tra chéo 5 điểm.
 ---
 
 # SKILL: HỆ GIÀN THÉP FASCIA & LIÊN KẾT BULÔNG (`STRU_BOLT` / `STRU_NUT`)
 
-> Kích hoạt khi dựng giàn thép fascia (`V50`), thanh biên trên/dưới, thanh xiên/đứng, bản mã góc (`ANGLE t=5mm`), bulông liên kết `STRU_BOLT` / `STRU_NUT`, và kiểm tra đối xứng nửa nhịp.
+> Kích hoạt khi dựng giàn thép fascia (`V50`), thanh biên trên/dưới, thanh xiên/đứng, end bay (đầu vươn), Sagrod D12, bản mã góc (`ANGLE t=5mm`), bulông liên kết `STRU_BOLT` / `STRU_NUT`, và kiểm tra đối xứng nửa nhịp.
 
 ---
 
-## 1. QUY TẮC HÌNH HỌC THANH GIÀN (`MLINE V50`) & BẢN MÃ
+## 1. QUY TẮC HÌNH HỌC THANH GIÀN (`MLINE V50`), END BAY & BẢN MÃ
 
-1. **Hướng vẽ `MLINE` (`_ST V50 _J _T`) để cánh thép quay đúng chiều:**
-   - Khi dùng `MLINE` style `V50` (`Justification = Top`): hướng cánh thép V phụ thuộc **chiều di chuyển từ Điểm 1 -> Điểm 2**:
-     - Biên trên/trái đi **Trái → Phải (`Angle = 0`)** hoặc từ ngoài vào trong để mặt lưng cánh V tựa đúng mặt ngoài giàn, cánh nhô quay vào lòng giàn.
-   - Đọc mẫu thực tế trong DWG (như B02) bằng LISP xuất đỉnh MLINE ra `.txt` trước khi rải hàng loạt thanh đứng/chéo mới.
-2. **Bản mã góc (`ANGLE t=5mm`, layer `41 Steel section` hoặc `42 Steel plate`):**
+1. **Chia panel chẵn đối xứng chữ V theo từng nhịp chính:**
+   - Chia số panel **chẵn** đều nhau (bước khoảng `950–1250 mm`):
+     - `span <= 5400 mm` → `4` panels
+     - `5400 < span <= 7500 mm` → `6` panels
+     - `7500 < span <= 9500 mm` → `8` panels
+     - `span > 9500 mm` → `10` panels
+   - Nửa trái đi chéo xuống (`\`), nút giữa hội tụ ở biên dưới tạo chữ `V` (`\ /`), nửa phải đi chéo lên (`/`).
+2. **End Bay (đầu vươn biên trái & phải) — BẮT BUỘC ĐẦY ĐỦ V-50:**
+   - **TẤT CẢ các khoang ở end bay (cả dải trên lẫn dải dưới)** đều phải có thanh xiên `V-50x1.5` (`MLINE V50`), bản mã `ANGLE t=5mm`, `STRU_BOLT` & `STRU_NUT` (trừ khi user yêu cầu bỏ riêng).
+   - Bên trái: đi lên từ đáy-ngoài lên đỉnh-trong (`/`). Bên phải: đi xuống từ đỉnh-trong xuống đáy-ngoài (`\`).
+   - Đặt nút phía cột chính né bản mã cột `±132 mm` (ưu tiên `colX ± 265 mm` nếu đủ khoảng trống, hoặc tối đa cách mép ngoài bản mã cột `>= 45 mm` và cách mặt trong cột biên end bay `>= 5 mm`).
+3. **Hướng vẽ `MLINE` (`_ST V50`) để cánh thép quay đúng chiều:**
+   - Khi dùng `MLINE` style `V50` (`CMLJUST=1` Zero hoặc `_T` Top tùy bản vẽ mẫu): kiểm tra mẫu thực tế trong DWG (như B01/B02/B03) trước khi rải hàng loạt thanh đứng/chéo mới.
+   - Đọc mẫu thực tế trong DWG bằng LISP xuất đỉnh MLINE ra `.txt` trước khi rải hàng loạt.
+4. **Bản mã góc (`ANGLE t=5mm`, layer `41 Steel section` hoặc `42 Steel plate`):**
    - Mặt tựa bản mã đặt tại **`yChordOut ± 1.5 mm`** (chừa `1.5 mm` bề dày xà gồ).
    - Vạch độ dày `5 mm` của bản mã nằm tại **`yChordOut ± 6.5 mm`** (`yTopOut - 6.5` đối với biên trên, `yBotOut + 6.5` đối với biên dưới).
-3. **Né bản mã đầu cột (`±132 mm`):**
+5. **Né bản mã đầu cột (`±132 mm`):**
    - Bản mã đầu cột thép có bề rộng thường chiếm `±132 mm` quanh tim cột.
    - Do đó thanh chéo `V50` và bản mã ở đầu nhịp / đầu dưa **BẮT BUỘC đặt nút giao tại `±265 mm`** (bản mã trải rộng trong khoảng **`±185 .. ±355 mm`**) để tránh tuyệt đối việc thanh chéo và bulông đâm trùng bản mã đầu cột!
-4. **Nửa phải đối xứng (`MIRROR`):**
+6. **Nửa phải đối xứng (`MIRROR`):**
    - Dựng chuẩn nửa trái từ tim cột đến giữa nhịp (`X_mid`), sau đó `MIRROR` qua trục đứng giữa nhịp để tạo nửa phải (lưu ý `MIRRTEXT = 0` nếu có chữ/tag đi kèm).
 
 ---
 
-## 2. QUY TẮC VÀNG CHO DYNAMIC BLOCK `STRU_BOLT` & `STRU_NUT`
+## 2. QUY TẮC SAGROD D12 (BẮT BUỘC)
+
+1. **Hình học & Nét vẽ Sagrod D12 (đồng bộ với `ROOF PURLIN PLAN`):**
+   - BẮT BUỘC vẽ bằng **`LWPOLYLINE`** (2 đỉnh, không dùng `LINE` mảnh) trên **Layer `31 Drawing`**, **Color `61`**, **ConstantWidth = `12.0 mm`** (`DXF 43 = 12.0`, `40 = 12.0`, `41 = 12.0`).
+   - Kéo thẳng đứng từ mép dưới thanh giàn trên (`yBotOut`) xuống mép đáy thanh dưới cùng của mặt dựng (`yLowestOut`).
+2. **Quy tắc số hàng Sagrod theo chiều dài nhịp (`span`):**
+   - **Bay `<= 6.5 m` (`<= 6500 mm`):** Mặc định **1 hàng Sagrod** đặt tại tim nút chữ V giữa nhịp (`k = nPanels / 2`).
+   - **Bay `> 6.5 m` (`> 6500 mm`):** **BẮT BUỘC dùng `ask_question` hỏi lại User là bao nhiêu hàng Sagrod** (và vị trí/nút đặt nếu có nhiều phương án) trước khi vẽ! *(Ví dụ tham chiếu: nhịp `10m` có thể đặt 2 hàng tại `k=3, k=7` bước `3000-4000-3000`; nhịp `8m` đặt 2 hàng tại `k=3, k=5` bước `3000-2000-3000` hoặc 1 hàng tùy chỉ định của User).*
+
+---
+
+## 3. QUY TẮC VÀNG CHO DYNAMIC BLOCK `STRU_BOLT` & `STRU_NUT`
 
 > Đây là lỗi hay gặp nhất nếu bỏ qua thứ tự nạp Dynamic Properties hoặc tọa độ đặt bulông:
 
@@ -45,17 +66,18 @@ description: Triển khai hệ giàn thép fascia & xà gồ: quy tắc hướng
 
 ---
 
-## 3. CHECKLIST KIỂM TRA CHÉO 5 ĐIỂM TRƯỚC KHI BÁO XONG
+## 4. CHECKLIST KIỂM TRA CHÉO 6 ĐIỂM TRƯỚC KHI BÁO XONG
 
 1. Zoom cận cảnh tại **nút đầu cột (`±265 mm`)**: kiểm tra thanh chéo `V50` không đè bản mã đầu cột (`±132 mm`).
 2. Zoom cận cảnh **mối liên kết trên (`Rot = pi`)** & **dưới (`Rot = 0`)**: đầu bulông `STRU_BOLT` tựa khít vạch `5 mm`, `2_PLATE_THK = 6.5`, long-đen/đai ốc ép sát mép cánh thép.
 3. Kiểm tra toàn bộ `STRU_BOLT` & `STRU_NUT` đều là `M12` (không sót con `M10` mặc định).
-4. Kiểm tra các thanh chéo ở ô đầu dưa / giữa nhịp đúng đối xứng trái-phải.
-5. Kiểm tra tag/chú thích ký hiệu hệ giàn đồng bộ với mặt bằng mái / mặt đứng.
+4. Kiểm tra **tất cả các khoang end bay (trái/phải, dải trên & dải dưới)** đều đã có `V-50` + bản mã + bulông đầy đủ.
+5. Kiểm tra **Sagrod D12**: vẽ bằng `LWPOLYLINE` dày **`12.0 mm`** (`Color 61`), bay `<= 6.5 m` = `1` hàng giữa nhịp, bay `> 6.5 m` đúng số hàng User đã chốt.
+6. Kiểm tra tag/chú thích ký hiệu hệ giàn đồng bộ với mặt bằng mái / mặt đứng.
 
 ---
 
-## 4. BẢNG TÁI SỬ DỤNG LISP / SCRIPT HIỆN CÓ
+## 5. BẢNG TÁI SỬ DỤNG LISP / SCRIPT HIỆN CÓ
 
 | Công cụ / File | Lệnh / Hàm | Nhãn | Công dụng & Lưu ý dùng lại |
 |---|---|---|---|
