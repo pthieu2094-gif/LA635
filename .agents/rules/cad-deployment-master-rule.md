@@ -6,11 +6,11 @@ trigger: always_on
 
 # QUY TẮC ĐIỀU PHỐI TRIỂN KHAI BẢN VẼ AUTOCAD (UNIVERSAL MASTER RULE)
 
-> **Tâm thế:** Bản rule này quy định **điều phối, tái sử dụng công cụ và an toàn MCP** cho MỌI dự án AutoCAD (LA635/B01/B02 chỉ là ví dụ tham chiếu). Toàn bộ thông số kỹ thuật chi tiết theo từng loại bản vẽ nằm trong **9 Skills chuyên môn** tại `.agents/skills/`.
+> **Tâm thế:** Bản rule này quy định **điều phối, tái sử dụng công cụ và an toàn MCP** cho MỌI dự án AutoCAD (LA635/B01/B02 chỉ là ví dụ tham chiếu). Toàn bộ thông số kỹ thuật chi tiết theo từng loại bản vẽ nằm trong **10 Skills chuyên môn** tại `.agents/skills/`.
 
 ---
 
-## 1. BẢNG ĐIỀU PHỐI TỰ ĐỘNG (AUTO-DISPATCH 9 SKILLS)
+## 1. BẢNG ĐIỀU PHỐI TỰ ĐỘNG (AUTO-DISPATCH 10 SKILLS)
 
 Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt Skill tương ứng trước khi viết code:
 
@@ -24,6 +24,7 @@ Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt S
 | **Chi tiết Bu lông neo (Mặt bằng)** | `cad-anchor-detail-plan` | chi tiết bu lông, detail anchor, 1/10, tag lục giác, out side / in side |
 | **Chi tiết Bu lông neo (Mặt cắt)** | `cad-anchor-detail-section` | mặt cắt bu lông, section anchor, sikagrout, bê tông đài móng |
 | **Hệ Giàn Thép & Xà gồ Fascia** | `cad-steel-fascia-truss` | hệ giàn, fascia truss, V50, ANGLE, STRU_BOLT, STRU_NUT, xà gồ |
+| **Mặt bằng Giằng mái (Roof Bracing)** | `cad-steel-roof-bracing` | giằng mái, roof bracing, giằng X, ROD D20, ROD D16, T100x2.5, thanh chống |
 | **Viewport Paper Space (Model -> Layout)** | `cad-viewport-zoom` | zoom viewport, mview, paper space, layout, lệch DXF 12, khóa viewport |
 
 ---
@@ -49,9 +50,10 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
 ## 3. QUY TRÌNH TRIỂN KHAI 4 GIAI ĐOẠN (CHUẨN MỌI DỰ ÁN)
 
 ### Giai đoạn 1: Phân Tích & Khám Phá Động (Auto-Discovery — KHÔNG ĐOÁN TỌA ĐỘ)
-- Luôn chạy LISP quét đọc dữ liệu thật trong file DWG đang mở (ghi kết quả ra `.txt` trong `scratch/` rồi `read_file`), hoặc gọi `(mcp:export-atad-frames nil "path/frames.txt")`.
+- **Phân tách PDF đa Revision (BẮT BUỘC):** Nếu dự án có nhiều bản vẽ/PDF ở các Revision khác nhau (vd. `Rev0` và `Rev1`), **phải hỏi xác nhận rõ với User** bản nào dùng làm chuẩn **lưới trục/nhịp trục**, bản nào dùng làm chuẩn **mặt bằng/cửa/mặt đứng** — tuyệt đối không trộn số đo nhịp của Rev cũ vào lưới trục của Rev mới.
+- **Đọc chi tiết PDF độ phân giải cao:** Không đoán kích thước hay chi tiết nhỏ (cửa đi, cửa sổ, louver, ram dốc, diềm mái) từ ảnh thumbnail mờ; dùng script đọc text/vector và/hoặc **crop ảnh độ phân giải cao (`4x`)** từng vùng chi tiết trước khi vẽ.
+- **Tách biệt gốc lưới trục với gốc khung `ATAD_FRAME`:** Luôn chạy LISP quét đọc dữ liệu thật trong file DWG đang mở (ghi `.txt` trong `scratch/` rồi `read_file`, hoặc `(mcp:export-atad-frames nil "path/frames.txt")`) để xác định riêng **tọa độ giao trục đầu tiên (`X_axis1`, `Y_axisA`)** và **gốc khung `ATAD_FRAME`**. Tuyệt đối không dùng tọa độ mép khung thay cho gốc trục khi quy đổi sang tầng trên hoặc mặt đứng.
 - Tuyệt đối **KHÔNG copy cứng tọa độ X/Y hay danh sách handle** từ dự án cũ (B01/B02/LA325) áp sang nhà mới. User thường sửa tay xen kẽ giữa các bước nên handle/tọa độ cũ luôn có thể thay đổi.
-- Kiểm tra PDF/bản mẫu đối chiếu bằng script đọc tọa độ vector hoặc ảnh chụp màn hình User gửi (đối chiếu tỷ lệ pixel theo kích thước đã biết, vd. diềm 150 mm).
 
 ### Giai đoạn 2: Dựng Lưới 1:1 & Chốt Tỉ Lệ Với User (BẮT BUỘC DỪNG HỎI)
 - **Nguyên tắc Vàng về Tỉ Lệ:** Không bao giờ mặc định `1/100`, `1/120`, `1/150` hay `1/80` cho dự án mới.
@@ -76,6 +78,7 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
 | `32 Gridline` | Lưới trục & đường cao độ (`LWPOLYLINE`) |
 | `33 Flange steel` | Thép hình kết cấu / cánh cột H |
 | `34 Main steel` / `37 Purlin` | Khung kèo chính / xà gồ |
+| `34 Border (bold wide)_Bracing_Flashing` | Thanh giằng chéo chữ X trên Mặt bằng Giằng mái (`ROOF BRACING PLAN`) |
 | `41 Steel section` | Máng xối (WIPEOUT), bản mã giàn fascia |
 | `42 Steel plate` | Bản mã đế chân cột, tấm thép liên kết |
 | `21 Dim` | Đường kích thước (`ATAD1-<scale>`) |
@@ -88,10 +91,29 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
 
 ---
 
-## 5. QUY TẮC AN TOÀN MCP AUTOCAD (GOLDEN RULES)
+## 5. QUY TẮC AN TOÀN & CẨM NANG LỖI MCP AUTOCAD (GOLDEN RULES)
 
 1. **KHÔNG tự động Save (`drawing_save`):** Chỉ lưu file khi User ra lệnh rõ ràng ("Ctrl+S", "save", "lưu file").
-2. **Hạn chế của `system_run_lisp`:** Tool này chỉ chạy biểu thức đọc thuần túy (`entget`, `getvar`, `vla-get-*`); nó **CHẶN** `load`, `vlax-for`, `vla-item`, `vla-get-blocks`. Mọi xử lý đọc/ghi phức tạp PHẢI viết thành file `.lsp` và nạp qua `system_run_command` theo cú pháp `(load "C:/path/file.lsp") TEN_LENH ` (có dấu cách ở cuối).
-3. **Timeout 60s khi `REGEN` / file nặng:** Nếu `system_run_command` báo timeout, AutoCAD có thể vẫn đã thực thi xong — **BẮT BUỘC đọc/kiểm tra lại DWG trước khi chạy lại** để tránh nhân đôi đối tượng.
-4. **Hành vi `vla-Copy` khi lệch vị trí:** Nếu sao chép đối tượng chứa Dynamic Properties/Block cần khớp chuẩn gốc, kiểm tra lại `InsertionPoint` và thuộc tính sau khi copy.
-5. **Tôn trọng dữ liệu chi tiết trong 9 Skills:** Các công thức cụ thể (công thức chân cột $L = W + 2t_f + 20$, quy tắc `MIRROR` tag cao độ chống clash, tọa độ `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, hatch tôn `135°`/`45°`, v.v.) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.
+2. **Hạn chế của `system_run_lisp` (chỉ đọc):**
+   - Tool này **CHẶN** `load`, `vlax-for`, `vla-item`, `vla-get-blocks`, `defun`; hàm `prin1-to-string` không tồn tại (dùng `vl-prin1-to-string`). Mọi xử lý đọc/ghi phức tạp PHẢI viết thành file `.lsp` và nạp qua `system_run_command` theo cú pháp `(load "C:/path/file.lsp") TEN_LENH ` (có dấu cách ở cuối).
+   - Khi biểu thức LISP lỗi, tool có thể trả lại kết quả cached của lần trước — luôn kiểm tra `"ok": true` và kiểm chứng nội dung trả về.
+   - `ssget "_W"` / `"_C"` trả rỗng qua MCP → dùng `ssget "X"` kết hợp bộ lọc tọa độ DXF `((-4 . ">,>,*") (10 x1 y1 -1e6) (-4 . "<,<,*") (10 x2 y2 1e6))`.
+3. **`entity_list` & `cad_batch` (Chunking & Timeout 60s):**
+   - `entity_list` quét toàn bản vẽ dễ timeout 60s → lọc hẹp bằng LISP `ssget "X"` hoặc xuất `.txt`.
+   - Chia `cad_batch` thành các lô **tối đa 60–70 bước/lần** (đặc biệt với `entity_set_properties` hoặc `block_define` lớn). Biến `$bind` không dùng xuyên qua nhiều lần gọi `cad_batch`.
+   - Nếu `system_run_command` báo timeout 60s khi `REGEN` / file nặng, AutoCAD có thể vẫn đã thực thi xong — **BẮT BUỘC đọc/kiểm tra lại DWG trước khi chạy lại** để tránh nhân đôi đối tượng.
+4. **Cạm bẫy tạo/chèn Block & Wipeout (`block_insert` / `block_define`):**
+   - **`block_insert` bỏ qua tham số scale:** Dùng `entity_create_block_ref` (truyền `scale_x`, `scale_y`) rồi gọi `block_set_attributes`, hoặc dùng hàm LISP `mcp:insert-grid-bubble` / `MakeInsert`.
+   - **`block_define` chỉ nhận** `line`, `circle`, `arc`, `polyline`, `text`, `solid` (**không hỗ trợ** `rectangle` → dùng `polyline` 4 điểm kín; **không hỗ trợ** `hatch`, `linetype` nội khối → vẽ nét rời hoặc set sau).
+   - **Lỗi hiển thị `ByBlock` trong `block_define`:** Hình học tạo qua `block_define` mặc định mang `Color = ByBlock (0)`, nên dù đặt ở layer `22 Hatch` vẫn ăn màu của block cha (`31 Drawing`). Với mọi nét hatch/nan/kính cần lên màu theo layer `22 Hatch`, bắt buộc gọi thêm `entity_set_properties` đặt **`color = 256 (ByLayer)`** và **`lineweight = "ByLayer"`**.
+   - **`entity_create_wipeout` không hỗ trợ trên COM:** Luôn dùng `mcp:draw-wipeout-rect` (`LWPOLYLINE` kín + `_.WIPEOUT _P _Y`).
+5. **Hành vi `vla-Copy` khi lệch vị trí:** Nếu sao chép đối tượng chứa Dynamic Properties/Block cần khớp chuẩn gốc, kiểm tra lại `InsertionPoint` và thuộc tính sau khi copy.
+6. **Tôn trọng dữ liệu chi tiết trong Skills:** Các công thức cụ thể (chân cột $L = W + 2t_f + 20$, `MIRROR` tag cao độ chống clash, `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, hatch tôn `135°`/`45°`, cửa mặt đứng theo mặt bằng, giằng X mái lùi nút...) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.
+
+---
+
+## 6. QUY TRÌNH BACKUP, LƯU FILE & ĐẨY GIT (`.dwg` & REPO HYGIENE)
+
+1. **Backup trước batch lớn:** Trước khi thực hiện sửa đổi hàng loạt trên `.dwg` đang mở, tạo bản sao lưu có ngày (vd. `<tên>_backup_YYYYMMDD.dwg`) nếu chưa có bản sao lưu cùng ngày.
+2. **Kiểm tra `Ctrl+S` trước khi `git push` `.dwg`:** Mọi thao tác qua MCP sửa trên AutoCAD COM đang mở chưa tự ghi xuống đĩa. Trước khi `git add`/`commit`/`push` file `.dwg`, **BẮT BUỘC kiểm tra `LastWriteTime` trên đĩa và trạng thái `saved` trong `drawing_info`**; nếu chưa lưu bản mới nhất, nhắc User bấm **`Ctrl+S`** trong AutoCAD trước khi đẩy lên GitHub.
+3. **Vệ sinh Git Repo:** Không commit/push các file rác và file tạm (`*.bak`, `*_recover.dwg`, `*_backup_*.dwg`, `acad.err`, `scratch/`). Khi chạy `git` tự động, đặt `$env:GIT_TERMINAL_PROMPT="0"` để tránh treo tiến trình chờ nhập mật khẩu.

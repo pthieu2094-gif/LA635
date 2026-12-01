@@ -16,15 +16,16 @@ description: Triển khai mặt bằng kiến trúc (Ground/Floor Plan): căn t�
 2. **Cắt tỉa & Union Polyline kín (`31 Drawing`):**
    - Cắt gọt sạch mọi chỗ giao chữ L, chữ T, ngã tư (không để tường chồng đè 2 lớp hay chừa góc hở chéo).
    - Dùng `nn` hoặc tạo lại thành các vùng `Closed LWPOLYLINE` liên tục trên layer `31 Drawing` (mỗi đoạn/vùng tường giữa các lỗ cửa là 1 polyline kín sạch).
-   - Quét hatch tường/cột nội thất đúng vùng khép kín trên layer `22 Hatch`, xóa mọi hatch đã bị explode thành nghìn đoạn LINE rời (`SCAN_ALL_EXPLODED_HATCH`).
+   - **Kiểm tra quy ước hatch tường theo mặt bằng chuẩn cùng dự án:** Trước khi hatch tường cho tầng trên (`1st/2nd Floor`), kiểm tra xem mặt bằng trệt mẫu có hatch tường hay để trống; chỉ hatch tường (`22 Hatch`) khi mặt bằng gốc của dự án có dùng hatch tường, và xóa mọi hatch đã bị explode thành nghìn đoạn LINE rời (`SCAN_ALL_EXPLODED_HATCH`).
 
 ---
 
 ## 2. QUY CÁCH CỬA, NGẠCH CỬA, THIẾT BỊ & SITE
 
 1. **Block Cửa Mặt Bằng (`<Rộng>x<Cao>` / `<Rộng>x<Cao>_T<DàyTường>`):**
-   - Đặt tên Block chuẩn theo kích thước (vd: `900x2100`, `900x2100_T200`, `2000x2100_T200`) trên layer `31 Drawing`.
-   - Má khung cửa phải ăn khít 100% vào đầu tường cắt (không chồng nét đè lên thân tường, không hở khe).
+   - **Phân biệt đúng Cửa đi vs Cửa sổ trên PDF/Mặt bằng** trước khi rải block (không đặt nhầm cửa sổ thành cửa đi hoặc ngược lại).
+   - Đặt tên Block chuẩn theo kích thước (vd: `900x2100`, `900x2100_T200`, `2000x2100_T200`, `4050x2100_T200`) trên layer `31 Drawing`. Các block cửa cùng họ phải đồng bộ kiểu cánh, chiều mở (mở trong/mở ngoài), điểm chèn tại mép tường ngoài và độ dày tường với mặt bằng tham chiếu cùng dự án.
+   - Má khung cửa phải ăn khít 100% vào đầu tường cắt (không chồng nét đè lên thân tường, không hở khe). Mọi nét hatch phụ trong block (nếu có) đặt Layer `22 Hatch` với **`Color/Lineweight = ByLayer`**.
 2. **Ngạch cửa (Door Sill / Threshold — BẮT BUỘC):**
    - Mọi lỗ cửa (đơn, đôi, cửa đi) phải có hình chữ nhật **ngạch cửa nằm gọn trong chiều dày tường** (`Width = B`, `Depth = T_wall`).
    - Dựng bằng `Closed LWPOLYLINE`, **Layer `22 Hatch`**, **Color `149`** (DXF `(62 . 149)`), và bắt buộc đẩy xuống dưới cùng **`DRAWORDER _B`**.

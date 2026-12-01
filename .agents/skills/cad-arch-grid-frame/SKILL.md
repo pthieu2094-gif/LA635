@@ -12,9 +12,12 @@ description: Thiết lập hệ lưới trục LWPOLYLINE, quy tắc dừng hỏ
 ## 1. QUY TẮC BẮT BUỘC VỀ TỈ LỆ & THỨ TỰ DỰNG (ANTI-HARDCODE)
 
 1. **KHÔNG BAO GIỜ giả định tỉ lệ (`1/100`, `1/120`, `1/150`, `1/80`) từ dự án cũ!**
-2. **Bước dựng lưới 1:1 -> Dừng hỏi tỉ lệ (`ask_question`):**
-   - Đặt gốc tọa độ `(0, 0)` tại giao trục đầu tiên (`A/1`) của Mặt bằng trệt.
+2. **Phân tách PDF đa Revision trước khi đọc lưới:**
+   - Nếu có nhiều Revision PDF (`Rev0`, `Rev1`...), **hỏi xác nhận rõ với User** bản nào làm chuẩn **khoảng cách lưới trục**, bản nào làm chuẩn **bố trí kiến trúc**. Tuyệt đối không trộn số đo nhịp của Rev cũ vào lưới trục Rev mới.
    - Đọc khoảng cách trục từ dim/text PDF (ưu tiên số ghi trên dim hơn đo hình vector).
+3. **Bước dựng lưới 1:1 -> Dừng hỏi tỉ lệ (`ask_question`):**
+   - Đặt gốc tọa độ `(0, 0)` tại giao trục đầu tiên (`A/1`) của Mặt bằng trệt (hoặc đọc chính xác `X_axis1`, `Y_axisA` thực tế nếu triển khai trên file có sẵn).
+   - **Tách biệt gốc lưới trục (`X_axis1`, `Y_axisA`) với gốc khung tên (`X_frame`)** để các bản vẽ tiếp theo (lầu, mái, mặt đứng) không bao giờ quy đổi nhầm tọa độ theo mép khung.
    - Vẽ **CHỈ các đường lưới trục tổng quát** (`1:1`, `LWPOLYLINE`, layer `32 Gridline`) cho mặt bằng, mái, mặt đứng. **Chưa chèn bubble, dim, khung tên, tag, hatch.**
    - Zoom tổng thể + chụp screenshot cho user xem -> dùng `ask_question` hỏi tỉ lệ cho TỪNG view (Trệt, Mái, từng Mặt đứng, Chi tiết). Chỉ triển khai phần tử ăn theo tỉ lệ sau khi User trả lời.
 
@@ -33,7 +36,7 @@ description: Thiết lập hệ lưới trục LWPOLYLINE, quy tắc dừng hỏ
 - Hàng 2 (ngoài): Dim tổng từ trục đầu đến trục cuối.
 
 ### 2.3. Khung tên `ATAD_FRAME` & Đồng bộ Drawing List (S01)
-- Khung `ATAD_FRAME` đặt scale = mẫu số tỉ lệ `sc` tại góc mỗi bản vẽ (Mặt bằng trệt `X ≈ 0`, Mái dịch ngang `≈ +90.000`, Mặt đứng từ `≈ +163.000` trở đi hoặc đọc khung sẵn có qua `(mcp:export-atad-frames ...)`).
+- Khung `ATAD_FRAME` đặt scale = mẫu số tỉ lệ `sc` tại góc mỗi bản vẽ. Khi đặt khung bản vẽ mới kế bên bản vẽ đã có (vd. tầng 2 cạnh trệt, mái, mặt đứng), **BẮT BUỘC dùng `(mcp:export-atad-frames ...)` đọc `InsertionPoint` và `BoundingBox` thực tế trên Model** để căn thẳng đáy `Y` và dịch bước `X` đều nhau — tuyệt đối không hardcode tọa độ từ dự án cũ.
 - Sau khi tạo/đổi tên sheet, đồng bộ bảng `ACAD_TABLE` danh mục bản vẽ bằng `mcp:sync-drawing-list` (điền tự động `NO.`, `DRAWINGNAME`, `REV` và dòng `DRAWING TOTAL: N`).
 
 ---

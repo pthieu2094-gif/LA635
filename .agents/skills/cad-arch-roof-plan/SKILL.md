@@ -24,7 +24,7 @@ description: Triển khai mặt bằng mái (Roof Plan): copy lưới trục chu
 1. **Hatch `STEEL` trên layer `23 Tole Hatch` — QUY TẮC GÓC QUAN TRỌNG:**
    - Mẫu hatch `STEEL` của bộ cài ATAD có sẵn **góc `45°` nội tại** trong file định nghĩa `.pat`!
    - Do đó: Muốn sóng tôn chạy **NGANG (trái ↔ phải)** phải đặt `Angle = 135°`; muốn sóng tôn chạy **DỌC (trên ↕ dưới)** phải đặt `Angle = 45°`. Luôn đặt hướng sóng tôn chạy **xuôi theo hướng thoát nước dốc mái**.
-   - **Tỉ lệ Hatch (Scale) phân cấp:** Mái chính dùng scale lớn/thưa hơn (vd. `250`) so với mái hiên/canopy nhỏ (vd. `120`) để mật độ nét in bản vẽ dễ đọc và không đè nát text.
+   - **Tỉ lệ Hatch (Scale) phân cấp & Đồng bộ giữa các bản vẽ:** Mái chính dùng scale lớn/thưa hơn (vd. `250`) so với mái hiên/canopy nhỏ (vd. `120`) để mật độ nét in bản vẽ dễ đọc và không đè nát text. Khi dự án có bản vẽ mẫu cùng bộ (vd. B01/B02) hoặc đã triển khai mặt đứng, kiểm tra lại **layer (`23 Tole Hatch`), góc và scale hatch `STEEL`** để đồng bộ trực quan giữa mái chính, canopy và mặt đứng.
 2. **Ký hiệu độ dốc `ATAD_SLOPE_TOP`:**
    - **Giá trị % độ dốc đọc trực tiếp từ PDF/hồ sơ nhà hiện tại** — tuyệt đối không tự đoán!
    - Scale block = mẫu số tỉ lệ khung Mái. Kiểm tra hướng mũi tên quay về đúng phía máng xối (lưu ý: `Rotation = 0` trong block ATAD mặc định chỉ sang trái `←`).

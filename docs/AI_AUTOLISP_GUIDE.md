@@ -16,6 +16,16 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 
 ---
 
+## 0.1. CẨM NANG TƯƠNG THÍCH MCP AUTOCAD & POWERSHELL WINDOWS
+
+- **`system_run_lisp`:** Chỉ chạy biểu thức đọc thuần túy (`defun`, `load`, `vlax-for`, `vla-item`, `vla-get-blocks` bị chặn). Không có `prin1-to-string` → dùng `vl-prin1-to-string`. Chọn vùng dùng `ssget "X"` với bộ lọc tọa độ DXF `(-4 . ">,>,*")`/`(-4 . "<,<,*")` (không dùng `_W`/`_C`). Luôn kiểm tra `"ok": true` vì lỗi có thể trả lại cache cũ.
+- **`block_insert` vs `entity_create_block_ref`:** `block_insert` bỏ qua scale; dùng `entity_create_block_ref` + `block_set_attributes`, hoặc dùng `(mcp:insert-grid-bubble)` / `MakeInsert`.
+- **`block_define` & Hatch `ByLayer`:** Chỉ nhận `line`, `circle`, `arc`, `polyline`, `text`, `solid` (không hỗ trợ `rectangle`, `hatch`, `linetype` nội khối). Các nét hatch/nan/kính tạo bằng `block_define` mặc định là `ByBlock (0)` → phải gọi thêm `entity_set_properties` đặt **`color = 256` (`ByLayer`)** và **`lineweight = "ByLayer"`** trên layer `22 Hatch`.
+- **`cad_batch` & `entity_create_wipeout`:** Chia lô **tối đa 60–70 bước/lần** để tránh timeout 60s (`$bind` không truyền giữa các lần `cad_batch`). Wipeout dùng `(mcp:draw-wipeout-rect ...)` vì `entity_create_wipeout` không hỗ trợ COM.
+- **PowerShell trên Windows:** Tên biến **không phân biệt hoa/thường** (`$a` ghi đè `$A`, `$l` ghi đè `$L`, `$r` trùng alias `Invoke-History` — tránh đặt tên 1 ký tự); escape cẩn thận dấu ngoặc kép với đường dẫn có khoảng trắng (`"02. OUTPUT\..."`).
+
+---
+
 ## 1. MODULE CỐT LÕI: `_common/cad_mcp_lib.lsp` `[LIB-FUNC]`
 
 Được nạp **đầu tiên** bởi `LA635_LOAD`. Mọi script AI sinh ra đều phải ưu tiên gọi trực tiếp các hàm này:
@@ -87,7 +97,7 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | `TT_BAN_MA_PLATE.lsp`, `TT_BAN_MA_NGAM.lsp` | `BM`, `BMN` | `[INTERACTIVE-PICK]` | Vẽ chi tiết bản mã đế & bản mã ngàm chân cột kết cấu. |
 | `TT_ENDPLATE_SIKAGROUT.lsp` | `1E` | `[INTERACTIVE-PICK]` | Vẽ nhanh bản mã đầu cột kèm vữa chèn `SIKAGROUT`. |
 | `TT_SLOT_HOLE.lsp` | `OV` | `[INTERACTIVE-PICK]` | Vẽ nhanh lỗ oval (Slot Hole) cho liên kết bulông. |
-| `TT_TI_GIANG_2V25.lsp`, `TT_V45_KEO_TI.lsp`, `TT_VE_GIANG_X.lsp` | `TI`, `VKN/VKD`, `x1/x2` | `[INTERACTIVE-PICK]` | Vẽ ty giằng `2V25` (layer `38 Solid rod`), V giằng kèo/xà (`VKN`/`VKD`, layer `36 Tole`), giằng chữ X. |
+| `TT_TI_GIANG_2V25.lsp`, `TT_V45_KEO_TI.lsp`, `TT_VE_GIANG_X.lsp` | `TI`, `VKN/VKD`, `x1/x2` | `[INTERACTIVE-PICK]` | Giằng mái & kết cấu mái: ty giằng `2V25` (`38 Solid rod`), V giằng kèo (`VKN`/`VKD`, `36 Tole`), giằng chéo chữ X (`x1`/`x2` tự lùi nút `150 mm` trên layer `34 Border (bold wide)_Bracing_Flashing` — xem Skill `cad-steel-roof-bracing`). |
 | `TT_DAT_COT_TRUC.lsp`, `TT_TIET_DIEN_TD1.lsp`, `TT_VE_MAT_CAT_THEP_TO_HOP.lsp`, `TT_COT_DAM_MC6.lsp` | `SCL1`, `TD1`, `VI`, `fc, wc, BMC6, DMC6, ST` | `[INTERACTIVE-PICK]` | Rải cột, vẽ tiết diện thép chữ I/H tổ hợp & mặt cắt. |
 | `Tien_Ich_Ve_Ket_Cau.lsp`, `Q_TRUC_PRO.lsp`, `VLT_Ve_Luoi_Truc_V7.VLX`, `DLT_Danh_So_Luoi_Truc.VLX`, `TT_PORTAL.VLX`, `TT_BRACING_X.VLX`, `TT_BU_LONG_NEO_V4.VLX`, `TT_MC1..MC6.VLX`, `TT_LIEN_KET_DAU_HOI_EW1.VLX` | `CLD, N, XG...`, `R1..R4`, `VLT`, `DLT`, `PORTAL`... | `[INTERACTIVE-PICK]` | Bộ lệnh dựng khung/lưới/kết cấu VLX tương tác dành cho kỹ sư thao tác tay. |
 
