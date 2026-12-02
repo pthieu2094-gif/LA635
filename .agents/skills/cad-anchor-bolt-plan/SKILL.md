@@ -16,11 +16,12 @@ description: Triển khai mặt bằng bu lông neo (Anchor Bolt Plan): giải m
    - **Tổng chiều cao phủ bì tiết diện cột:** $D = W + 2 t_f$.
    - Với cột vát (`H1-H2`): lấy giá trị chân cột $H_1$ làm $W$ tại mặt bằng bu lông neo.
 2. **Kích thước Bản mã đế (`42 Steel plate`):**
-   - **Chiều dài bản mã:** $L = W + 2 t_f + 20\text{ mm}$ (mỗi đầu cánh nhô ra đúng $10\text{ mm}$).
-   - **Chiều rộng bản mã:** $B = \max(F,\; 185\text{ mm})$ (trong đó $F$ là bề rộng bản cánh `B`).
-3. **Cột thép (`33 Flange steel`) & Bu lông neo (`TT - M20`):**
+   - Đọc thông số bản mã, cỡ bu lông và khoảng biên từ bảng chi tiết kết cấu của dự án hiện tại trước; chỉ dùng giá trị chuẩn dưới đây làm mặc định tham chiếu khi hồ sơ không ghi khác:
+   - **Chiều dài bản mã:** $L = W + 2 t_f + 2 e$ (mặc định tham chiếu $e = 10\text{ mm}$ mỗi đầu cánh $\Rightarrow +20\text{ mm}$).
+   - **Chiều rộng bản mã:** $B = \max(F,\; B_{\min})$ (mặc định tham chiếu $B_{\min} = 185\text{ mm}$, trong đó $F$ là bề rộng bản cánh `B`).
+3. **Cột thép (`33 Flange steel`) & Bu lông neo (`<BlockBuLông>` / `M<d>`):**
    - Cột thép hình chữ H vẽ bằng **1 `Closed LWPOLYLINE` 12 đỉnh** trên layer `33 Flange steel`.
-   - Số lượng bu lông neo (`TT - M20`): **4 bu lông** khi $W \le 300\text{ mm}$; **6 bu lông** khi $W > 300\text{ mm}$ (bước tim dọc/ngang theo quy chuẩn `50 mm` so với tâm/mép cánh, kiểm tra lại với bảng chi tiết dự án).
+   - Cỡ bu lông (`M<d>`, mặc định tham chiếu `TT - M20`) & số lượng bu lông mỗi chân cột đọc từ hồ sơ kết cấu (mặc định tham chiếu: **4 bu lông** khi $W \le 300\text{ mm}$; **6 bu lông** khi $W > 300\text{ mm}$, bước tim theo quy chuẩn dự án hoặc tham chiếu `50 mm`).
    - **Thứ tự hiển thị (DrawOrder):** Bản mã dưới cùng -> Cột thép & Bu lông neo ở trên.
 
 ---
@@ -29,7 +30,7 @@ description: Triển khai mặt bằng bu lông neo (Anchor Bolt Plan): giải m
 
 1. **Quy tắc đặt tên & tái sử dụng Block Cụm Chân Cột:**
    - Gộp 3 thành phần (`Bản mã + Cột thép + Bu lông neo`) thành 1 Block thống nhất.
-   - Quy tắc đặt tên: `<MãDựÁn>_<W>x<F>_PL<L>x<B>_<n>M20` (vd: `B01_250x150_PL282x185_4M20`, `B01_300x165_PL336x185_4M20`).
+   - Quy tắc đặt tên: `<MãHạngMục>_<W>x<F>_PL<L>x<B>_<n>M<d>` (vd: `BLDG_250x150_PL282x185_4M20`, `BLDG_300x165_PL336x185_4M20`).
    - Các cột có **cùng tiết diện cột + cùng kích thước bản mã + cùng số lượng bu lông** BẮT BUỘC dùng **chung 1 Block Definition**.
 2. **Đồng bộ View & Lưới trục từ Mặt bằng Trệt:**
    - Copy hệ lưới trục (`32 Gridline`), Bubble (`ATAD_GRIDLINE_TAG`), và Dim 2 hàng (`21 Dim`) từ Mặt bằng trệt (dùng cùng tỷ lệ User đã chốt cho Mặt bằng trệt/bu lông neo).
@@ -49,6 +50,4 @@ description: Triển khai mặt bằng bu lông neo (Anchor Bolt Plan): giải m
 | `scripts/lisp/structure/TT_DAT_COT_TRUC.lsp` | `SCL1` | `[INTERACTIVE-PICK]` | Rải cột thép hàng loạt theo lưới trục. |
 | `scripts/lisp/structure/TT_SLOT_HOLE.lsp` | `OV` | `[INTERACTIVE-PICK]` | Vẽ lỗ oval cho bản mã/bu lông. |
 | `scripts/lisp/structure/TT_BU_LONG_NEO_V4.VLX` | (interactive VLX) | `[INTERACTIVE-PICK]` | Tool dựng cụm bu lông neo chuẩn V4 khi họa viên làm tay. |
-| `scripts/b01_anchor_bolts/deploy_project_aligned.lsp` + `gen_project_aligned.mjs` | `DEPLOY_PROJECT_ALIGNED` | Script mẫu B01 | Mẫu Node.js + LISP tự động rải cụm chân cột, đường bao xanh và hex tag theo dữ liệu bảng cột (`b01_col_instances.txt`). |
-| `scripts/b01_anchor_bolts/patch_sheet1_a2a.lsp` | `PatchSheet1A2A` | Script mẫu B01 | Mẫu vá/đồng bộ các cụm nhóm và dim trên Anchor Bolt Plan. |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-lwpolyline ...)`, `(mcp:ensure-dimstyle ...)` | `[LIB-FUNC]` | Vẽ khung bản mã, cột H 12 đỉnh và tạo DimStyle an toàn. |

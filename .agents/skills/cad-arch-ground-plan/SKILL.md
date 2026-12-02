@@ -16,7 +16,7 @@ description: Triển khai mặt bằng kiến trúc (Ground/Floor Plan): căn t�
 2. **Cắt tỉa & Union Polyline kín (`31 Drawing`):**
    - Cắt gọt sạch mọi chỗ giao chữ L, chữ T, ngã tư (không để tường chồng đè 2 lớp hay chừa góc hở chéo).
    - Dùng `nn` hoặc tạo lại thành các vùng `Closed LWPOLYLINE` liên tục trên layer `31 Drawing` (mỗi đoạn/vùng tường giữa các lỗ cửa là 1 polyline kín sạch).
-   - **Kiểm tra quy ước hatch tường theo mặt bằng chuẩn cùng dự án:** Trước khi hatch tường cho tầng trên (`1st/2nd Floor`), kiểm tra xem mặt bằng trệt mẫu có hatch tường hay để trống; chỉ hatch tường (`22 Hatch`) khi mặt bằng gốc của dự án có dùng hatch tường, và xóa mọi hatch đã bị explode thành nghìn đoạn LINE rời (`SCAN_ALL_EXPLODED_HATCH`).
+   - **Kiểm tra quy ước hatch tường theo mặt bằng chuẩn cùng dự án:** Trước khi hatch tường cho tầng trên (`1st/2nd Floor`), kiểm tra xem mặt bằng trệt mẫu có hatch tường hay để trống; chỉ hatch tường (`22 Hatch`) khi mặt bằng gốc của dự án có dùng hatch tường, và xóa mọi hatch đã bị explode thành nghìn đoạn LINE rời (`(mcp:clean-exploded-hatch-in-bbox ...)` / `CLEAN_EXPLODED_HATCH`).
 
 ---
 
@@ -24,7 +24,7 @@ description: Triển khai mặt bằng kiến trúc (Ground/Floor Plan): căn t�
 
 1. **Block Cửa Mặt Bằng (`<Rộng>x<Cao>` / `<Rộng>x<Cao>_T<DàyTường>`):**
    - **Phân biệt đúng Cửa đi vs Cửa sổ trên PDF/Mặt bằng** trước khi rải block (không đặt nhầm cửa sổ thành cửa đi hoặc ngược lại).
-   - Đặt tên Block chuẩn theo kích thước (vd: `900x2100`, `900x2100_T200`, `2000x2100_T200`, `4050x2100_T200`) trên layer `31 Drawing`. Các block cửa cùng họ phải đồng bộ kiểu cánh, chiều mở (mở trong/mở ngoài), điểm chèn tại mép tường ngoài và độ dày tường với mặt bằng tham chiếu cùng dự án.
+   - Đặt tên Block chuẩn theo kích thước thực tế từ hồ sơ thiết kế (dạng `<Rộng>x<Cao>_T<DàyTường>`, vd: `900x2100_T200`, khung bao mặc định tham chiếu `65 mm` nếu hồ sơ không ghi khác) trên layer `31 Drawing`. Các block cửa cùng họ phải đồng bộ kiểu cánh, chiều mở (mở trong/mở ngoài), điểm chèn tại mép tường ngoài và độ dày tường với mặt bằng tham chiếu cùng dự án.
    - Má khung cửa phải ăn khít 100% vào đầu tường cắt (không chồng nét đè lên thân tường, không hở khe). Mọi nét hatch phụ trong block (nếu có) đặt Layer `22 Hatch` với **`Color/Lineweight = ByLayer`**.
 2. **Ngạch cửa (Door Sill / Threshold — BẮT BUỘC):**
    - Mọi lỗ cửa (đơn, đôi, cửa đi) phải có hình chữ nhật **ngạch cửa nằm gọn trong chiều dày tường** (`Width = B`, `Depth = T_wall`).
@@ -44,7 +44,7 @@ description: Triển khai mặt bằng kiến trúc (Ground/Floor Plan): căn t�
 
 | Công cụ / File | Lệnh / Hàm | Nhãn | Công dụng & Lưu ý dùng lại |
 |---|---|---|---|
-| `scripts/lisp/b02_implementation/clean_all_exploded_hatch.lsp` | `SCAN_ALL_EXPLODED_HATCH` | `[MCP-AUTO]` | Quét và xử lý hatch bị explode thành nghìn LINE rời. |
+| `scripts/lisp/cad_cleanup/clean_all_exploded_hatch.lsp` | `(mcp:clean-exploded-hatch-in-bbox ...)` / `CLEAN_EXPLODED_HATCH` | `[LIB-FUNC]` / `[INTERACTIVE-PICK]` | Quét và xóa các đoạn `LINE` chéo ngắn sinh ra do hatch bị explode trong vùng bbox. |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-lwpolyline pts T lay col)` | `[LIB-FUNC]` | Tạo `Closed LWPOLYLINE` tường (`col=nil`) hoặc ngạch cửa (`"22 Hatch"` `149`). |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-wipeout-rect p1 p2 "22 Hatch")` | `[LIB-FUNC]` | Tạo WIPEOUT che dưới thiết bị/máy móc sạch sẽ. |
 | `scripts/lisp/cad_cleanup/joinline.lsp` | `nn` | `[INTERACTIVE-PICK]` | Nối LINE thành Polyline liên tục. |

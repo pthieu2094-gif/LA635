@@ -1,11 +1,10 @@
 ;;; ==========================================================================
-;;; TT_SET_STRU_BOLT_M12.lsp
-;;; Tong quat hoa tu update_b01_truss_bolts_m12.lsp & shift_b01_bolts_flush.lsp
-;;; Chuan hoa STRU_BOLT (Bolt Size + 2_PLATE_THK theo thu tu 2-Pass) & STRU_NUT
-;;; va kiem tra/dich flush neu con lech khoang ho 1.5mm.
-;;; Commands:
-;;;   FIX_FASCIA_BOLTS_M12             - Chon vung cua so / quet block de chuan hoa
-;;;   (mcp:fix-truss-bolts-in-bbox ...) - Ham phi tuong tac cho MCP AutoCAD
+;;; @FILE:     TT_SET_STRU_BOLT_M12.lsp
+;;; @MODULE:   structure
+;;; @MODE:     [MCP-AUTO] / [INTERACTIVE-PICK]
+;;; @PURPOSE:  Quet chuan hoa hang loat Dynamic Block STRU_BOLT (2-Pass Bolt Size + 2_PLATE_THK) va STRU_NUT trong vung bbox hoac vung chon, ho tro dich flush
+;;; @FUNCS:    mcp:fix-truss-bolts-in-bbox, mcp:fix-truss-bolts-in-ss, FIX_FASCIA_BOLTS_M12
+;;; @DEPENDS:  scripts/lisp/_common/cad_mcp_lib.lsp
 ;;; ==========================================================================
 (vl-load-com)
 
@@ -56,13 +55,13 @@
                   )
                 )
               )
-              (if (fboundp 'mcp:set-stru-bolt-props)
+              (if (boundp 'mcp:set-stru-bolt-props)
                 (mcp:set-stru-bolt-props vlaObj boltSize plateThk)
               )
               (setq updatedBolts (1+ updatedBolts))
             )
             ((= eff "STRU_NUT")
-              (if (fboundp 'mcp:set-stru-nut-props)
+              (if (boundp 'mcp:set-stru-nut-props)
                 (mcp:set-stru-nut-props vlaObj boltSize)
               )
               (setq updatedNuts (1+ updatedNuts))

@@ -1,18 +1,19 @@
 ---
 name: cad-arch-grid-frame
-description: Thiết lập hệ lưới trục LWPOLYLINE, quy tắc dừng hỏi tỉ lệ từng bản vẽ, chèn Bubble chạm khít, Dim 2 hàng ATAD1, khung ATAD_FRAME và đồng bộ bảng Drawing List S01.
+description: Thiết lập hệ lưới trục LWPOLYLINE, quy tắc dừng hỏi tỉ lệ từng bản vẽ, chèn Bubble chạm khít, Dim 2 hàng ATAD1, khung ATAD_FRAME và đồng bộ bảng danh mục bản vẽ (Drawing List / Sheet Index).
 ---
 
 # SKILL: LƯỚI TRỤC, KHUNG BẢN VẼ & DRAWING LIST
 
-> Kích hoạt khi thiết lập lưới trục mới, chuyển đổi LINE -> PLINE, đặt khung `ATAD_FRAME`, tạo DimStyle hoặc đồng bộ bảng thống kê bản vẽ S01.
+> Kích hoạt khi thiết lập lưới trục mới, chuyển đổi LINE -> PLINE, đặt khung `ATAD_FRAME` (hoặc block khung của dự án), tạo DimStyle hoặc đồng bộ bảng danh mục bản vẽ (`Drawing List` / `Sheet Index`).
 
 ---
 
 ## 1. QUY TẮC BẮT BUỘC VỀ TỈ LỆ & THỨ TỰ DỰNG (ANTI-HARDCODE)
 
 1. **KHÔNG BAO GIỜ giả định tỉ lệ (`1/100`, `1/120`, `1/150`, `1/80`) từ dự án cũ!**
-2. **Phân tách PDF đa Revision trước khi đọc lưới:**
+2. **Kiểm tra Template & Phân tách PDF đa Revision trước khi đọc lưới:**
+   - Mặc định dùng hệ Layer, DimStyle (`ATAD1-<sc>`) và Block chuẩn ATAD; khi mở DWG/Template dự án mới, quét kiểm tra bảng Layer/Block/DimStyle thực tế nếu khách hàng dùng quy chuẩn riêng.
    - Nếu có nhiều Revision PDF (`Rev0`, `Rev1`...), **hỏi xác nhận rõ với User** bản nào làm chuẩn **khoảng cách lưới trục**, bản nào làm chuẩn **bố trí kiến trúc**. Tuyệt đối không trộn số đo nhịp của Rev cũ vào lưới trục Rev mới.
    - Đọc khoảng cách trục từ dim/text PDF (ưu tiên số ghi trên dim hơn đo hình vector).
 3. **Bước dựng lưới 1:1 -> Dừng hỏi tỉ lệ (`ask_question`):**
@@ -35,22 +36,23 @@ description: Thiết lập hệ lưới trục LWPOLYLINE, quy tắc dừng hỏ
 - Hàng 1 (trong): Khoảng cách từng nhịp trục liên tiếp.
 - Hàng 2 (ngoài): Dim tổng từ trục đầu đến trục cuối.
 
-### 2.3. Khung tên `ATAD_FRAME` & Đồng bộ Drawing List (S01)
-- Khung `ATAD_FRAME` đặt scale = mẫu số tỉ lệ `sc` tại góc mỗi bản vẽ. Khi đặt khung bản vẽ mới kế bên bản vẽ đã có (vd. tầng 2 cạnh trệt, mái, mặt đứng), **BẮT BUỘC dùng `(mcp:export-atad-frames ...)` đọc `InsertionPoint` và `BoundingBox` thực tế trên Model** để căn thẳng đáy `Y` và dịch bước `X` đều nhau — tuyệt đối không hardcode tọa độ từ dự án cũ.
+### 2.3. Khung tên `ATAD_FRAME` & Đồng bộ Bảng Danh Mục Bản Vẽ (`Drawing List` / `Sheet Index`)
+- Khung `ATAD_FRAME` đặt scale = mẫu số tỉ lệ `sc` tại góc mỗi bản vẽ. Khi đặt khung bản vẽ mới kế bên bản vẽ đã có (vd. tầng 2 cạnh trệt, mái, mặt đứng), **BẮT BUỘC dùng `(mcp:export-atad-frames nil "path/frames.txt")` (tự nhận diện động khung tên) đọc `InsertionPoint` và `BoundingBox` thực tế trên Model** để căn thẳng đáy `Y` và dịch bước `X` đều nhau — tuyệt đối không hardcode tọa độ từ dự án cũ.
 - Sau khi tạo/đổi tên sheet, đồng bộ bảng `ACAD_TABLE` danh mục bản vẽ bằng `mcp:sync-drawing-list` (điền tự động `NO.`, `DRAWINGNAME`, `REV` và dòng `DRAWING TOTAL: N`).
 
 ---
 
 ## 3. BẢNG TÁI SỬ DỤNG LISP / SCRIPT HIỆN CÓ
 
-> Kiểm tra bảng này trước khi viết mới. Chỉ gọi `[MCP-AUTO]` hoặc `[LIB-FUNC]` trong script tự động; **không gọi trần `[INTERACTIVE-PICK]` qua MCP**.
+> Tuân thủ **Ma trận 4 trường hợp (LISP-First Gate)** tại Master Rule và quét header `@PURPOSE` trong `scripts/lisp/` trước khi viết mới. Chỉ gọi `[MCP-AUTO]` hoặc `[LIB-FUNC]` trong script tự động; **không gọi trần `[INTERACTIVE-PICK]` qua MCP**.
 
 | Công cụ / File | Lệnh / Hàm | Nhãn | Công dụng & Lưu ý dùng lại |
 |---|---|---|---|
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:ensure-dimstyle sc "ATAD1-1")` | `[LIB-FUNC]` | Tạo & kích hoạt `ATAD1-<sc>` không treo prompt. |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:insert-grid-bubble pt txt sc lay)` | `[LIB-FUNC]` | Chèn `ATAD_GRIDLINE_TAG` + ghi attribute `SYMBOL`. |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-linear-dim p1 p2 pDim ds lay)` | `[LIB-FUNC]` | Vẽ chuỗi dim an toàn với `_non` trên layer `21 Dim`. |
-| `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:export-atad-frames pat outTxt)` | `[LIB-FUNC]` | Auto-Discovery toàn bộ `ATAD_FRAME` (sort trái->phải) ra `.txt`. |
+| `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:export-atad-frames pat outTxt)`, `(mcp:inspect-dwg-summary outTxt pat)` | `[LIB-FUNC]` | Auto-Discovery khung tên (sort trái->phải) hoặc quét tổng hợp 1-chạm toàn bộ DWG ra `.txt`. |
+| `scripts/lisp/architecture/TT_DRAW_GRID_SYSTEM.lsp` | `(mcp:draw-grid-lines ...)`, `(mcp:annotate-grid-system ...)`, `(mcp:draw-grid-system ...)` | `[LIB-FUNC]` | Dựng lưới trục 1:1 (`LWPOLYLINE`), gắn bubble `ATAD_GRIDLINE_TAG` chạm khít và 2 hàng dim `ATAD1-<sc>`. |
 | `scripts/lisp/text_tables/TT_SYNC_DRAWING_LIST.lsp` | `(mcp:sync-drawing-list tab pat log)` / `SYNC_DWG_LIST` | `[MCP-AUTO]` | Cập nhật bảng Drawing List `ACAD_TABLE` từ attributes khung tên. |
 | `scripts/lisp/cad_cleanup/joinline.lsp` | `nn` | `[INTERACTIVE-PICK]` | Nối LINE/ARC thành Polyline (họa viên dùng tay). |
 | `scripts/lisp/annotation/TT_TAO_DIM.lsp` | `DS` | `[MCP-AUTO]`/`[INTERACTIVE-PICK]` | Chuyển/tạo `ATAD1-N` (AI ưu tiên `mcp:ensure-dimstyle`). |

@@ -1,6 +1,6 @@
 ---
 name: cad-steel-roof-bracing
-description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung kèo/dầm/cột thép, giằng chéo chữ X trên layer 34 Border (bold wide)_Bracing_Flashing (lùi nút khỏi cánh cột/kèo), thanh chống dọc T/V/HIDDEN, ghi chú ROD/T và đồng bộ thông số kết cấu từ hồ sơ 01. INPUT/.
+description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung kèo/dầm/cột thép, giằng chéo chữ X trên layer 34 Border (bold wide)_Bracing_Flashing (lùi nút khỏi cánh cột/kèo), thanh chống dọc T/V/HIDDEN, ghi chú ROD/T và đồng bộ thông số kết cấu từ hồ sơ thiết kế của dự án hiện tại.
 ---
 
 # SKILL: MẶT BẰNG GIẰNG MÁI (ROOF BRACING PLAN)
@@ -11,9 +11,9 @@ description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung k
 
 ## 1. NGUYÊN TẮC DỮ LIỆU ĐẦU VÀO & TỈ LỆ (KHÔNG HARDCODE)
 
-1. **Đọc thông số thật từ `01. INPUT/` của dự án hiện tại:**
-   - Tuyệt đối **KHÔNG copy cứng** cỡ thanh giằng (`ROD D16/D20/D24`), cỡ ống chống (`T100x2.5`, `T120x2.5`), tiết diện kèo (`300.5-150.6`...) hay sơ đồ khoang giằng từ B01 sang nhà mới.
-   - Bắt buộc kiểm tra bản vẽ Kết cấu / `Section Building` / PDF trong `01. INPUT/` để lấy chính xác:
+1. **Đọc thông số thật từ hồ sơ thiết kế đầu vào của dự án hiện tại:**
+   - Tuyệt đối **KHÔNG copy cứng** cỡ thanh giằng (`ROD D16/D20/D24`), cỡ ống chống (`T100x2.5`, `T120x2.5`), tiết diện kèo (`300.5-150.6`...) hay sơ đồ khoang giằng từ dự án/hạng mục trước sang công trình mới.
+   - Bắt buộc kiểm tra bản vẽ Kết cấu / `Section Building` / PDF đầu vào của dự án hiện tại để lấy chính xác:
      - Khoang trục nào bố trí giằng chéo chữ X, khoang nào có thanh chống dọc/đỉnh mái.
      - Đường kính thanh giằng tròn (`ROD D...`), tiết diện thanh chống ống/thép hình (`T...` / `V...`), tiết diện kèo/dầm biên/cột.
 2. **Đồng bộ lưới trục & Tỉ lệ khung:**
@@ -24,8 +24,8 @@ description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung k
 
 ## 2. QUY CÁCH KỸ THUẬT HÌNH HỌC & LAYER CHUẨN
 
-### 2.1. Khung vì kèo, dầm & cột thép (`33 Flange steel` / `34 Main steel`)
-- Dựng đầy đủ bản cánh cột, vì kèo và dầm biên tại đúng tim các trục bằng **`Closed LWPOLYLINE`** trên layer **`33 Flange steel`** (hoặc `34 Main steel` nếu dự án tách dầm/kèo).
+### 2.1. Khung vì kèo, dầm & cột thép (`33 Flange steel`)
+- Dựng đầy đủ bản cánh cột, vì kèo và dầm biên tại đúng tim các trục bằng **`Closed LWPOLYLINE`** trên layer **`33 Flange steel`**.
 - Ghi chú tiết diện kèo/cột (vd. `300.5-150.6`) dọc theo các trục chính bằng Text trên layer **`31 Drawing`**.
 
 ### 2.2. Thanh giằng chéo chữ X (`34 Border (bold wide)_Bracing_Flashing`)
@@ -42,19 +42,20 @@ description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung k
 ### 2.4. Ghi chú kích thước vật liệu & Leader (`31 Drawing`, `21 Dim`)
 - Đặt Text ghi chú quy cách ngay cạnh từng nhóm thanh trên layer **`31 Drawing`**:
   - Thanh giằng tròn: `ROD D16`, `ROD D20`, `ROD D24`... (xoay song song hoặc dễ đọc theo thanh).
-  - Thanh chống dọc: `T100x2.5`, `T120x2.5`... (hoặc ký hiệu tiết diện theo `01. INPUT/`).
+  - Thanh chống dọc: `T100x2.5`, `T120x2.5`... (hoặc ký hiệu tiết diện theo hồ sơ thiết kế kết cấu).
 - Khi cần chỉ vào cặp thanh chống hoặc chi tiết nút giằng, dùng **`LEADER`** trên layer **`21 Dim`** (chữ đặt tại nhánh ngang của leader).
 
 ---
 
 ## 3. BẢNG TÁI SỬ DỤNG LISP / SCRIPT HIỆN CÓ
 
-> Luôn kiểm tra 3 bước Reuse Gate trước khi viết mới. Chỉ gọi `[MCP-AUTO]` hoặc `[LIB-FUNC]` trong script chạy tự động; **tuyệt đối không gọi trần `[INTERACTIVE-PICK]` qua `system_run_command`**.
+> Luôn tuân thủ **Ma trận 4 trường hợp (LISP-First Gate)** tại Master Rule và quét header `@PURPOSE` trước khi viết mới. Chỉ gọi `[MCP-AUTO]` hoặc `[LIB-FUNC]` trong script chạy tự động; **tuyệt đối không gọi trần `[INTERACTIVE-PICK]` qua `system_run_command`**.
 
 | Công cụ / File | Lệnh / Hàm | Nhãn | Công dụng & Lưu ý dùng lại |
 |---|---|---|---|
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:draw-lwpolyline pts nil "34 Border (bold wide)_Bracing_Flashing" nil)` | `[LIB-FUNC]` | Vẽ hàng loạt thanh giằng chéo X, cánh kèo/cột `33 Flange steel`, an toàn `OSMODE = 0`. |
 | `scripts/lisp/_common/cad_mcp_lib.lsp` | `(mcp:insert-grid-bubble ...)`, `(mcp:draw-linear-dim ...)`, `(mcp:ensure-dimstyle ...)` | `[LIB-FUNC]` | Dựng đồng bộ bubble trục & 2 hàng dim trên `ROOF BRACING PLAN`. |
+| `scripts/lisp/structure/TT_DRAW_ROOF_BRACING.lsp` | `(mcp:draw-bracing-x-bay ...)`, `(mcp:draw-bracing-x-batch ...)`, `(mcp:draw-roof-strut ...)` | `[LIB-FUNC]` | Rải hàng loạt giằng chéo X lùi nút `150 mm`, ghi nhãn `ROD D..` & vẽ cặp thanh chống `HIDDEN`. |
 | `scripts/lisp/structure/TT_VE_GIANG_X.lsp` | `x1` (phương Y), `x2` (phương X) | `[INTERACTIVE-PICK]` | Tham khảo công thức lùi `150 mm` hai đầu nút & `MIRROR` qua tâm trên layer `34 Border (bold wide)_Bracing_Flashing` (dành cho họa viên pick tay). |
 | `scripts/lisp/structure/TT_TI_GIANG_2V25.lsp` | `TI` | `[INTERACTIVE-PICK]` | Chia đều `1..4` hàng ty giằng `2V25` trên layer `38 Solid rod` khi cần bổ sung hàng ty. |
 | `scripts/lisp/structure/TT_V45_KEO_TI.lsp` | `VKN`, `VKD` | `[INTERACTIVE-PICK]` | Vẽ thép góc V45 giằng kèo lùi `40 mm` / vát `150 mm` trên `36 Tole`. |
@@ -64,7 +65,7 @@ description: Triển khai mặt bằng giằng mái (Roof Bracing Plan): khung k
 
 ## 4. CHECKLIST KIỂM TRA CHÉO TRƯỚC KHI BÁO XONG
 
-1. **Khớp thiết kế `01. INPUT/`:** Số lượng khoang giằng X, cỡ `ROD`, cỡ thanh chống `T` và tiết diện kèo khớp 100% hồ sơ kết cấu của dự án hiện tại.
+1. **Khớp thiết kế kết cấu dự án:** Số lượng khoang giằng X, cỡ `ROD`, cỡ thanh chống `T` và tiết diện kèo khớp 100% hồ sơ kết cấu của dự án hiện tại.
 2. **Kiểm tra nút giao (Zoom cận cảnh):** Đầu nút thanh giằng X có khoảng lùi sạch khỏi cánh cột/kèo (`>= 150 mm` hoặc sát mép bản mã), không đâm xuyên cắt nét cột.
 3. **Đúng Layer & Cao độ `Z = 0`:** Giằng X nằm ở `34 Border (bold wide)_Bracing_Flashing`, kèo/cột ở `33 Flange steel`, nét khuất thanh chống ở `HIDDEN`, ghi chú ở `31 Drawing`, dim/leader ở `21 Dim`, tiêu đề ở `12 Text-title`.
 4. **An toàn lưu file:** Không tự gọi `drawing_save`; báo rõ trạng thái chưa lưu cho User tự `Ctrl+S`.

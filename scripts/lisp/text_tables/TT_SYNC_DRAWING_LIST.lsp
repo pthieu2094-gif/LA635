@@ -1,10 +1,10 @@
 ;;; ==========================================================================
-;;; TT_SYNC_DRAWING_LIST.lsp
-;;; Tong quat hoa tu update_s01_drawing_list.lsp
-;;; Tu dong doc danh sach khung ten trong Layout hoac Model va cap nhat ACAD_TABLE
-;;; Commands:
-;;;   SYNC_DWG_LIST                 - Chay tuong tac / tu dong tren Layout hien tai
-;;;   (mcp:sync-drawing-list ...)   - Ham phi tuong tac cho MCP AutoCAD
+;;; @FILE:     TT_SYNC_DRAWING_LIST.lsp
+;;; @MODULE:   text_tables
+;;; @MODE:     [MCP-AUTO] / [INTERACTIVE-PICK]
+;;; @PURPOSE:  Quet attribute khung ten (NO., DRAWINGNAME, REV) tren Layout/Model va tu dong dong bo sap xep bang ACAD_TABLE Drawing List
+;;; @FUNCS:    mcp:sync-drawing-list, SYNC_DWG_LIST
+;;; @DEPENDS:  scripts/lisp/_common/cad_mcp_lib.lsp
 ;;; ==========================================================================
 (vl-load-com)
 
@@ -26,7 +26,6 @@
                                                                r item txtH al0 al1 al2 st0 st1 st2 f )
   (vl-load-com)
   (if (or (null tabName) (= tabName "")) (setq tabName (getvar "CTAB")))
-  (if (or (null blkPattern) (= blkPattern "")) (setq blkPattern "ATAD_FRAME,A$Cad23af99,A$Ce291ec07"))
   (setq sheets '())
 
   ;; 1. Thu thap thong tin tu cac block khung ten tren tab chi dinh
@@ -38,7 +37,10 @@
         (setq vlaObj (vlax-ename->vla-object (ssname ss i))
               eff    (strcase (vla-get-EffectiveName vlaObj))
         )
-        (if (and (wcmatch eff (strcase blkPattern))
+        (if (and (if (boundp 'mcp:is-frame-block-p)
+                   (mcp:is-frame-block-p vlaObj blkPattern)
+                   (wcmatch eff (if (and blkPattern (/= blkPattern "")) (strcase blkPattern) "ATAD_FRAME,*FRAME*"))
+                 )
                  (= (vla-get-HasAttributes vlaObj) :vlax-true))
           (progn
             (setq sNo "" sName "" sRev "0")
@@ -147,8 +149,8 @@
 )
 
 (defun c:SYNC_DWG_LIST ( / pat )
-  (setq pat (getstring T "\nTen/pattern block khung ten <ATAD_FRAME,A$Cad23af99,A$Ce291ec07>: "))
-  (if (= pat "") (setq pat "ATAD_FRAME,A$Cad23af99,A$Ce291ec07"))
+  (setq pat (getstring T "\nTen/pattern block khung ten <AUTO (ATAD_FRAME/*FRAME*)>: "))
+  (if (= pat "") (setq pat nil))
   (mcp:sync-drawing-list (getvar "CTAB") pat nil)
   (princ)
 )

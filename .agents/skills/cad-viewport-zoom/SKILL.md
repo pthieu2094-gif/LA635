@@ -27,7 +27,7 @@ description: Kiểm tra, sửa lệch tâm (DXF 12/68), căn đồng loạt Mode
 2. **Bước 2 — Sửa tự động hoặc Căn đồng loạt:**
    - **Nếu Viewport đã có đúng `DXF 17` nhưng lệch `DXF 12` / `68 <= 0`:** Chạy `ZML_FIX` (tự động zoom paper space vào từng VP để ép `68 > 0`, mở khóa, `ZOOM _C` vào `DXF 17` với `DXF 45`, rồi khóa lại toàn bộ).
    - **Nếu cần khớp 1 Viewport với 1 khung Model:** Dùng `ZML_ALIGN1` (interactive) hoặc hàm `_zml:align-vp-to-bbox`.
-   - **Nếu cần căn đồng loạt hàng loạt Layout <-> Danh sách `ATAD_FRAME` trong Model:** Gọi `(mcp:batch-align-vps-to-frames "ATAD_FRAME,A$Ce291ec07,A$Cad23af99" skipN)` (sắp xếp trái → phải cả Viewport và khung Model, tự tính `fitScale = min(vw/mW, vh/mH)` vừa khít từng khung và khóa ngay).
+   - **Nếu cần căn đồng loạt hàng loạt Layout <-> Danh sách `ATAD_FRAME` trong Model:** Gọi `(mcp:batch-align-vps-to-frames blkPattern skipN)` (truyền `nil` để tự nhận diện động `ATAD_FRAME`, `*FRAME*` và block khung `A$C*` có attribute `DRAWINGNAME`/`NO.`, hoặc truyền pattern tên block khung riêng của dự án; hàm tự sắp xếp trái → phải cả Viewport và khung Model, tính `fitScale = min(vw/mW, vh/mH)` vừa khít từng khung và khóa ngay).
 3. **Bước 3 — Gán Field tỷ lệ & Khóa bảo vệ:**
    - Khi khung tên Paper Space cần hiển thị tỷ lệ tự cập nhật theo CustomScale của Viewport -> dùng `FS` (`TT_FIELD_SCALE_VIEWPORT.lsp`) hoặc logic `LM:setattributevalue` với chuỗi `%<\AcObjProp Object(%<\_ObjId ...>%,1).CustomScale \f 1:%lu2%ct1%qf2816>%`.
    - Chốt khóa toàn bộ Viewport (`DisplayLocked = :vlax-true`) sau khi kiểm tra xong.

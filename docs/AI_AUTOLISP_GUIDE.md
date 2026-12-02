@@ -1,34 +1,34 @@
 # HƯỚNG DẪN TÍCH HỢP & TÁI SỬ DỤNG AUTOLISP / SCRIPT CHO AI (MỌI DỰ ÁN CAD)
 
-> Thư viện công cụ tập trung tại `scripts/lisp/`, tự động nạp toàn bộ bằng `acaddoc.lsp` hoặc lệnh **`LA635_LOAD`** (nạp `_common` trước tiên, sau đó đến 8 module chuyên ngành).
+> Thư viện công cụ tập trung tại `scripts/lisp/`, tự động nạp toàn bộ bằng `acaddoc.lsp` hoặc lệnh **`CAD_LOAD_ALL`** (`load_all_lisps.lsp` — 8 module); riêng khi AI chạy qua MCP, ưu tiên **`CAD_LOAD_MCP`** (`load_mcp_lisps.lsp` — nạp nhanh toàn bộ nhóm file lõi `[LIB-FUNC]`/`[MCP-AUTO]` trong `< 0.2s`, mở rộng không giới hạn).
 
 ---
 
-## 0. PHÂN LOẠI NHÃN AN TOÀN KHI AI GỌI QUA MCP (BẮT BUỘC ĐỌC)
+## 0. QUY TẮC TÁI SỬ DỤNG LISP & PHÂN LOẠI NHÃN AN TOÀN (BẮT BUỘC ĐỌC)
+
+- **Tuân thủ Ma trận 4 trường hợp (LISP-First Gate)** tại Mục 2 của [cad-deployment-master-rule.md](../.agents/rules/cad-deployment-master-rule.md): trước khi viết code mới phải rà soát bảng bên dưới **VÀ** quét header đầu file `.lsp` trong thư mục module tương ứng của `scripts/lisp/` để tránh viết trùng.
+- **Quy chuẩn Header đầu file `.lsp`:** Mọi file `.lsp` mới hoặc sửa đổi bắt buộc đặt khối 6 thẻ ngay đầu file (`@FILE`, `@MODULE`, `@MODE`, `@PURPOSE`, `@FUNCS`, `@DEPENDS`) mô tả rõ chức năng chính để AI nhận diện nhanh mà không cần đọc hết toàn bộ source.
 
 Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải kiểm tra nhãn của tool:
 
 | Nhãn | Ý nghĩa | Cách AI sử dụng |
 |---|---|---|
-| **`[MCP-AUTO]`** | Lệnh không đòi chọn chuột tương tác, chạy thẳng được qua `system_run_command` (hoặc truyền đủ đối số trên dòng lệnh). | Gọi trực tiếp qua `(load ...)` hoặc sau `LA635_LOAD`. |
+| **`[MCP-AUTO]`** | Lệnh không đòi chọn chuột tương tác, chạy thẳng được qua `system_run_command` (hoặc truyền đủ đối số trên dòng lệnh). | Gọi trực tiếp qua `(load ...)` hoặc sau `CAD_LOAD_MCP` / `CAD_LOAD_ALL`. |
 | **`[LIB-FUNC]`** | Hàm AutoLISP thuần (`mcp:*`, `_zml:*`, `MakeInsert`, `LM:*`) nhận tọa độ/vla-object làm tham số. | Gọi trực tiếp bên trong file `.lsp` batch do AI tạo ra — **KHÔNG tự viết lại**. |
 | **`[INTERACTIVE-PICK]`** | Tool thiết kế cho **họa viên CAD bấm chuột** (`getpoint`, `entsel`, `nentsel`, `ssget` thủ công). | **CẤM AI gọi trần qua `system_run_command`** (sẽ treo AutoCAD chờ click chuột!). AI chỉ đọc để lấy logic/công thức, gọi hàm con `[LIB-FUNC]` bên trong (nếu có), hoặc hướng dẫn User tự gõ lệnh. |
 
 ---
 
-## 0.1. CẨM NANG TƯƠNG THÍCH MCP AUTOCAD & POWERSHELL WINDOWS
+## 0.1. TƯƠNG THÍCH MCP AUTOCAD & POWERSHELL WINDOWS
 
-- **`system_run_lisp`:** Chỉ chạy biểu thức đọc thuần túy (`defun`, `load`, `vlax-for`, `vla-item`, `vla-get-blocks` bị chặn). Không có `prin1-to-string` → dùng `vl-prin1-to-string`. Chọn vùng dùng `ssget "X"` với bộ lọc tọa độ DXF `(-4 . ">,>,*")`/`(-4 . "<,<,*")` (không dùng `_W`/`_C`). Luôn kiểm tra `"ok": true` vì lỗi có thể trả lại cache cũ.
-- **`block_insert` vs `entity_create_block_ref`:** `block_insert` bỏ qua scale; dùng `entity_create_block_ref` + `block_set_attributes`, hoặc dùng `(mcp:insert-grid-bubble)` / `MakeInsert`.
-- **`block_define` & Hatch `ByLayer`:** Chỉ nhận `line`, `circle`, `arc`, `polyline`, `text`, `solid` (không hỗ trợ `rectangle`, `hatch`, `linetype` nội khối). Các nét hatch/nan/kính tạo bằng `block_define` mặc định là `ByBlock (0)` → phải gọi thêm `entity_set_properties` đặt **`color = 256` (`ByLayer`)** và **`lineweight = "ByLayer"`** trên layer `22 Hatch`.
-- **`cad_batch` & `entity_create_wipeout`:** Chia lô **tối đa 60–70 bước/lần** để tránh timeout 60s (`$bind` không truyền giữa các lần `cad_batch`). Wipeout dùng `(mcp:draw-wipeout-rect ...)` vì `entity_create_wipeout` không hỗ trợ COM.
-- **PowerShell trên Windows:** Tên biến **không phân biệt hoa/thường** (`$a` ghi đè `$A`, `$l` ghi đè `$L`, `$r` trùng alias `Invoke-History` — tránh đặt tên 1 ký tự); escape cẩn thận dấu ngoặc kép với đường dẫn có khoảng trắng (`"02. OUTPUT\..."`).
+- **Quy tắc vận hành & cạm bẫy MCP AutoCAD** (`system_run_lisp`, `block_insert` vs `entity_create_block_ref`, `block_define` `ByLayer`, `cad_batch`, `WIPEOUT`, timeout `60s`): xem bản chuẩn duy nhất tại **Mục 5** của [cad-deployment-master-rule.md](../.agents/rules/cad-deployment-master-rule.md).
+- **PowerShell trên Windows:** Tên biến **không phân biệt hoa/thường** (`$a` ghi đè `$A`, `$l` ghi đè `$L`, `$r` trùng alias `Invoke-History` — tránh đặt tên 1 ký tự); escape cẩn thận dấu ngoặc kép với đường dẫn có khoảng trắng (`"Duong dan co dau cach\file.dwg"`).
 
 ---
 
 ## 1. MODULE CỐT LÕI: `_common/cad_mcp_lib.lsp` `[LIB-FUNC]`
 
-Được nạp **đầu tiên** bởi `LA635_LOAD`. Mọi script AI sinh ra đều phải ưu tiên gọi trực tiếp các hàm này:
+Được nạp **đầu tiên** bởi `CAD_LOAD_MCP` và `CAD_LOAD_ALL`. Mọi script AI sinh ra đều phải ưu tiên gọi trực tiếp các hàm này:
 
 | Hàm `[LIB-FUNC]` | Tác dụng |
 |---|---|
@@ -42,7 +42,9 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | `(mcp:set-stru-bolt-props vlaObj boltSize plateThk)` | Set `STRU_BOLT` đúng 2-Pass: Pass 1 `Bolt Size` -> Pass 2 `2_PLATE_THK`. |
 | `(mcp:set-stru-nut-props vlaObj boltSize)` | Set `STRU_NUT` `Bolt Size`. |
 | `(mcp:draw-wipeout-rect p1 p2 layerName)` | Vẽ `LWPOLYLINE` kín -> `_.WIPEOUT _P _Y` sạch. |
-| `(mcp:export-atad-frames blkPattern outTxtPath)` | Auto-Discovery toàn bộ khung `ATAD_FRAME` (hoặc tên truyền vào) trong Model, sort trái->phải, ghi ra `.txt`. |
+| `(mcp:is-frame-block-p vlaObj blkPattern)` | Nhận diện động block khung tên (`ATAD_FRAME`, `*FRAME*`, hoặc block `A$C*` có attribute `DRAWINGNAME`/`NO.`). |
+| `(mcp:export-atad-frames blkPattern outTxtPath)` | Auto-Discovery toàn bộ khung tên (tự nhận diện động khi truyền `nil`, hoặc theo `blkPattern`) trong Model, sort trái->phải, ghi ra `.txt`. |
+| `(mcp:inspect-dwg-summary outTxtPath blkPatternOpt)` | Quét tổng hợp 1-chạm toàn bộ DWG (Tổng quan, Khung tên, Lưới trục chính `32 Gridline`, Layer & Top 30 Block) ra 1 file `.txt` trong 1 lượt MCP. |
 
 ---
 
@@ -52,6 +54,7 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | File | Lệnh | Nhãn | Chức năng |
 |---|---|---|---|
 | `TT_CHUYEN_Z_VE_0.lsp` | `ZZZ` | `[INTERACTIVE-PICK]` / batch ssget | Ép toàn bộ đối tượng về cao độ `Z = 0` (Flatten). |
+| `clean_all_exploded_hatch.lsp` | `(mcp:clean-exploded-hatch-in-bbox ...)`, `CLEAN_EXPLODED_HATCH` | `[LIB-FUNC]` / `[INTERACTIVE-PICK]` | Quét và xóa các đoạn `LINE` chéo ngắn sinh ra do hatch bị explode trong vùng bbox chỉ định. |
 | `joinline.lsp` | `nn` | `[INTERACTIVE-PICK]` | PEDIT Join nối các Line/Arc/Pline chạm đầu thành Polyline liên tục. |
 | `Break_Curve_Tai_1_Diem_BRN.lsp` | `brn` | `[INTERACTIVE-PICK]` | Cắt đối tượng (Line, Pline, Arc...) tại 1 điểm pick. |
 | `LC_Chuyen_Ve_ByLayer.lsp` | `LC` | `[INTERACTIVE-PICK]` | Đưa Color, Linetype, Lineweight về `ByLayer`. |
@@ -87,12 +90,15 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | `TT_STAIRCASE_V1.lsp` | `cc` | `[INTERACTIVE-PICK]` | Vẽ cầu thang tự động chia bậc và chiếu nghỉ. |
 | `TT_VE_DO_DOC_SLOPE.lsp` | `S1`, hàm `MakeInsert` | `[INTERACTIVE-PICK]` / `[LIB-FUNC]` | Chèn ký hiệu dốc mái `ATAD_SLOPE_TOP`. |
 | `TT_DRAW_SLOPE_XLINE.lsp` | `s2` | `[INTERACTIVE-PICK]` | Dựng `XLINE` tia dốc mái theo độ dốc %. |
+| `TT_DRAW_GRID_SYSTEM.lsp` | `(mcp:draw-grid-lines ...)`, `(mcp:annotate-grid-system ...)`, `(mcp:draw-grid-system ...)` | `[LIB-FUNC]` | Dựng lưới trục 1:1 (`32 Gridline`), gắn bubble `ATAD_GRIDLINE_TAG` chạm khít và 2 hàng dim `ATAD1-<sc>`. |
 | `Pick_Dien_Tich_Phong.lsp` | `32` | `[INTERACTIVE-PICK]` | Pick đo diện tích phòng và xuất Text ghi chú. |
 
 ### 2.5. Kết cấu & Thép hình (`structure/`)
 | File | Lệnh / Hàm | Nhãn | Chức năng |
 |---|---|---|---|
 | `TT_SET_STRU_BOLT_M12.lsp` | `FIX_FASCIA_BOLTS_M12`, `(mcp:fix-truss-bolts-in-bbox ...)` | `[MCP-AUTO]` (hàm bbox) / `[INTERACTIVE-PICK]` | Chuẩn hóa `STRU_BOLT` (`M12`, `2_PLATE_THK=6.5`) & `STRU_NUT` (`M12`), dịch flush bù khoảng hở `1.5 mm` nếu cần. |
+| `TT_DRAW_FASCIA_TRUSS.lsp` | `(mcp:rebuild-fascia-elevation ...)`, `(mcp:rebuild-fascia-elevation-bays ...)`, `(mcp:draw-fascia-bay ...)`, `(mcp:clear-fascia-bay-strict ...)`, `(mcp:draw-fascia-sagrod-1seg ...)`, `(mcp:clear-fascia-web-in-bbox ...)` | `[LIB-FUNC]` | Dựng/làm lại trọn bộ hệ giàn fascia `MLINE V50`, bản mã `ANGLE t=5mm`, `STRU_BOLT`/`STRU_NUT` M12 2-Pass (`6.5mm`, nhân bản nhanh bằng `vla-Copy`), và `Sagrod D12` (`Color 61`, `12mm`, hỗ trợ 1 hoặc 2 đoạn). |
+| `TT_DRAW_ROOF_BRACING.lsp` | `(mcp:draw-bracing-x-bay ...)`, `(mcp:draw-bracing-x-batch ...)`, `(mcp:draw-roof-strut ...)` | `[LIB-FUNC]` | Rải hàng loạt giằng chéo chữ X lùi nút `150 mm`, ghi chú `ROD D..` và vẽ cặp thanh chống `HIDDEN`. |
 | `TT_DUONG_BAO_BU_LONG.lsp` | `BDT` | `[INTERACTIVE-PICK]` | Khoanh đường bao góc bo `FILLET R=250` nét đứt layer `TT-DB` màu đỏ/xanh cho nhóm chân cột bu lông neo. |
 | `TT_BAN_MA_PLATE.lsp`, `TT_BAN_MA_NGAM.lsp` | `BM`, `BMN` | `[INTERACTIVE-PICK]` | Vẽ chi tiết bản mã đế & bản mã ngàm chân cột kết cấu. |
 | `TT_ENDPLATE_SIKAGROUT.lsp` | `1E` | `[INTERACTIVE-PICK]` | Vẽ nhanh bản mã đầu cột kèm vữa chèn `SIKAGROUT`. |
@@ -120,7 +126,5 @@ Trước khi chạy bất kỳ lệnh hay viết file `.lsp` mới, AI phải ki
 | `Xuat_Toa_Do_CAD_Excel_XTD.lsp`, `Xuat_Toa_Do_Nhieu_Doi_Tuong_ATX.lsp` | `XTD`, `atx` | `[INTERACTIVE-PICK]` | Xuất tọa độ tâm/đỉnh đối tượng sang Excel. |
 | `Tien_Ich_Text_Toan_Dien.lsp`, `TONG_HOP_Chinh_Sua_Text.lsp` | `RT`, `CTT`, `TC`... | `[INTERACTIVE-PICK]` | Xoay text, tìm & thay thế text hàng loạt (Lưu ý: cả 2 file cùng định nghĩa `TC`). |
 
-### 2.8. Công cụ Dọn Hatch & Tham khảo (`b02_implementation/`, `scripts/b01_anchor_bolts/`, `scripts/python/`)
-- **`b02_implementation/`**: `clean_all_exploded_hatch.lsp` (`SCAN_ALL_EXPLODED_HATCH` `[MCP-AUTO]`) — quét và xử lý hatch bị explode thành nghìn LINE rời.
-- **`scripts/b01_anchor_bolts/`**: `deploy_project_aligned.lsp` / `gen_project_aligned.mjs`, `deploy_views_1_10.lsp` / `gen_views_1_10.mjs`, `patch_sheet1_a2a.lsp` (mẫu generator Node.js sinh file LISP cho Anchor Bolt Plan & Detail).
+### 2.8. Script Mẫu Tham Khảo Python COM (`scripts/python/`)
 - **`scripts/python/`**: `process_all_walls_and_hatch.py`, `execute_mirror_wc.py`, `create_rolling_blocks.py`, `create_window_blocks.py`, `fix_all_issues.py`, `capture_screen.py` (mẫu automation Python COM / xử lý tường / hatch / block cửa).

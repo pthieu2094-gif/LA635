@@ -45,7 +45,7 @@ description: Triển khai mặt đứng kiến trúc: kiểm tra hướng nhìn 
 1. **Cửa, Louver & Xe tải PHẢI là Block chi tiết — KHÔNG thể hiện ký hiệu tag cửa:**
    - Cửa đi, cửa cuốn, cửa sổ, louver, xe tải minh họa trên mặt đứng bắt buộc đóng Block (vd. `<DựÁn>_DOOR_...`, `<DựÁn>_WINDOW_...`, `<DựÁn>_ROLLING_DOOR_...`, `TRUCK_ELEV`) trên layer `31 Drawing`.
    - **Mặc định KHÔNG thể hiện ký hiệu tag cửa/tường trên Mặt đứng:** Không vẽ vòng tròn tag (`D1`, `D4`, `D5`), lục giác (`W1`), chữ tag (`W2`), tam giác vật liệu (`P1/P2/P3`), hoặc mũi tên + vòng tròn hướng dẫn trên cửa cuốn, trừ khi User yêu cầu rõ cho dự án cụ thể.
-   - **Mức độ chi tiết tối thiểu của Block:** Đối chiếu ảnh PDF độ phân giải cao (`4x`) để dựng đủ khung bao kép, bậu/mũ cửa, đố cánh, tay nắm, cánh mở nét đứt (`HIDDEN`), sidelight (`FIX`), nan cửa cuốn (bước `100 mm`) & ram dốc chevron nếu có, khung chia khoang và lưới đan chéo louver.
+   - **Mức độ chi tiết tối thiểu của Block:** Đối chiếu ảnh PDF độ phân giải cao (`4x`) để dựng đủ khung bao kép, bậu/mũ cửa, đố cánh, tay nắm, cánh mở nét đứt (`HIDDEN`), sidelight (`FIX`), nan cửa cuốn (đọc theo mẫu thực tế hoặc bước tham chiếu `100 mm`) & ram dốc chevron nếu có, khung chia khoang và lưới đan chéo louver.
    - **QUY TẮC LAYER & `ByLayer` CHO NÉT HATCH TRONG BLOCK (RẤT QUAN TRỌNG):**
      - Toàn bộ nét hatch/nan/kính bên trong block (3 nét chéo kính `W1`/`W2`, toàn bộ nan ngang & chevron cửa cuốn, lưới đan chéo louver) **BẮT BUỘC đặt trên Layer `22 Hatch` VÀ set `Color = 256 (ByLayer)`, `Lineweight = ByLayer`**.
      - **Cấm để `ByBlock` (`color = 0`)**: Nếu tạo block qua `block_define`, phải chạy thêm `entity_set_properties` chuyển các nét hatch đó về `ByLayer` để đổi màu đúng theo layer `22 Hatch` (không ăn theo màu của block cha `31 Drawing`). Nếu các bản copy bị lệch hatch kính -> lấy 1 bản chuẩn, xóa hatch thừa.
@@ -60,10 +60,10 @@ description: Triển khai mặt đứng kiến trúc: kiểm tra hướng nhìn 
 
 ## 4. ỐNG XỐI MẶT ĐỨNG (`TT-Dowspout 2021-12-07-D`)
 
-- **Đồng bộ 100% với Mặt bằng Mái:** Kiểm tra danh sách vị trí trục & số lượng ống xối `Ø100` đã đặt trên Roof Plan, đặt đúng từng vị trí đó trên Mặt đứng!
+- **Đồng bộ 100% với Mặt bằng Mái:** Kiểm tra danh sách vị trí trục, đường kính `Ød` & số lượng ống xối đã đặt trên Roof Plan, đặt đúng từng vị trí đó trên Mặt đứng!
 - Chèn dynamic block `TT-Dowspout 2021-12-07-D` (`(mcp:insert-downspout x yBottomEave leng dia)`):
   - Điểm chèn nằm ở **đầu trên ống (đáy diềm mái / đáy máng xối)**.
-  - Chỉnh tham số Dynamic **`Leng`** = `(cao độ đáy diềm - 0.000)` để ống chạy chạm đúng cos `±0.000`, **`Diameter`** = đường kính theo thiết kế (vd. `100` hoặc `140`).
+  - Chỉnh tham số Dynamic **`Leng`** = `(cao độ đáy diềm - cos nền dưới)`, **`Diameter`** = đường kính theo thiết kế thoát nước của dự án (mặc định tham chiếu `100` hoặc `140`).
   - Bắt buộc **`DRAWORDER _F`** để ống xối nổi lên trên tường và nét mặt đứng.
 
 ---

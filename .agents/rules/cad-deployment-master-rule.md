@@ -1,12 +1,12 @@
 ---
 name: cad-deployment-master-rule
-description: Nguyên tắc điều phối tổng thể, Cổng kiểm tra tái sử dụng LISP 3 bước, quy trình 4 giai đoạn và quy tắc an toàn MCP cho mọi dự án triển khai bản vẽ AutoCAD.
+description: Nguyên tắc điều phối tổng thể, Quy định nghiêm ngặt về tái sử dụng & mở rộng LISP (Ma trận 4 trường hợp + Header @PURPOSE chống trùng), quy trình 4 giai đoạn và quy tắc an toàn MCP cho mọi dự án AutoCAD.
 trigger: always_on
 ---
 
 # QUY TẮC ĐIỀU PHỐI TRIỂN KHAI BẢN VẼ AUTOCAD (UNIVERSAL MASTER RULE)
 
-> **Tâm thế:** Bản rule này quy định **điều phối, tái sử dụng công cụ và an toàn MCP** cho MỌI dự án AutoCAD (LA635/B01/B02 chỉ là ví dụ tham chiếu). Toàn bộ thông số kỹ thuật chi tiết theo từng loại bản vẽ nằm trong **10 Skills chuyên môn** tại `.agents/skills/`.
+> **Tâm thế:** Bản rule này quy định **điều phối, tái sử dụng công cụ và an toàn MCP** cho MỌI dự án AutoCAD. Toàn bộ thông số kỹ thuật chi tiết theo từng loại bản vẽ nằm trong **10 Skills chuyên môn** tại `.agents/skills/`.
 
 ---
 
@@ -16,7 +16,7 @@ Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt S
 
 | Loại bản vẽ / Hạng mục | Skill tương ứng (`.agents/skills/`) | Từ khóa nhận diện |
 |---|---|---|
-| **Lưới trục, Khung tên & Drawing List** | `cad-arch-grid-frame` | lưới trục, grid, bubble, ATAD_FRAME, dim lưới, S01, drawing list |
+| **Lưới trục, Khung tên & Drawing List** | `cad-arch-grid-frame` | lưới trục, grid, bubble, ATAD_FRAME, dim lưới, drawing list, sheet index |
 | **Mặt bằng Kiến trúc (Plan)** | `cad-arch-ground-plan` | mặt bằng tầng, ground floor, 1st floor, tường, cửa, ngạch, hatch nền, cầu thang |
 | **Mặt bằng Mái (Roof Plan)** | `cad-arch-roof-plan` | mặt bằng mái, roof plan, độ dốc, slope, máng xối, ống xối, hatch tôn |
 | **Mặt đứng & Mặt cắt Kiến trúc** | `cad-arch-elevations` | mặt đứng, elevation, cao độ, level tag, opening, downspout mặt đứng |
@@ -29,31 +29,47 @@ Khi nhận yêu cầu AutoCAD/CAD, AI **BẮT BUỘC** đọc và kích hoạt S
 
 ---
 
-## 2. CỔNG KIỂM TRA & TÁI SỬ DỤNG LISP / SCRIPT (3-STEP LISP REUSE GATE — BẮT BUỘC)
+## 2. QUY ĐỊNH NGHIÊM NGẶT VỀ TÁI SỬ DỤNG & MỞ RỘNG LISP (MANDATORY LISP-FIRST GATE)
 
-TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho những nghiệp vụ đã có sẵn trong dự án. Trước khi sinh bất kỳ đoạn code `.lsp` / `.py` / `.mjs` nào, AI phải thực hiện đủ 3 bước:
+**Nguyên tắc cứng (KHÔNG NGOẠI LỆ):** TUYỆT ĐỐI CẤM viết lại hàm/script vẽ hoặc xử lý CAD cho nghiệp vụ đã có sẵn, CẤM dùng `cad_batch` thủ công cho tác vụ đã có LISP, và CẤM nhồi logic vẽ tái sử dụng vào file tạm `scratch/`.
 
-1. **Bước 1 — Tra cứu danh mục sẵn có:**
-   - Đọc mục **"Bảng Tái Sử Dụng LISP / Script Hiện Có"** ngay trong Skill đang kích hoạt và kiểm tra `docs/AI_AUTOLISP_GUIDE.md`.
-   - Đối chiếu nhãn thực thi an toàn của tool:
-     - **`[MCP-AUTO]`**: Chạy trực tiếp tự động qua `system_run_command` (sau khi đã `LA635_LOAD`).
-     - **`[LIB-FUNC]`**: Gọi lại các hàm lõi phi tương tác (`mcp:*` trong `scripts/lisp/_common/cad_mcp_lib.lsp`, `_zml:*`, `MakeInsert`, `LM:setattributevalue`) bên trong script của bạn. **Cấm viết lại `add_level`, `add_bubble`, `add_dim`, `add_spout`, `set-stru-bolt`...**
-     - **`[INTERACTIVE-PICK]`**: Tool dùng `getpoint`/`entsel`/`nentsel` thiết kế cho họa viên bấm chuột. **CẤM AI gọi trần qua `system_run_command`** (sẽ treo AutoCAD chờ click!). Chỉ đọc để lấy công thức/logic, gọi hàm `[LIB-FUNC]`, hoặc hướng dẫn User tự chạy.
-2. **Bước 2 — Ưu tiên gọi sẵn trước khi chế mới:**
-   - Luôn đảm bảo đã nạp thư viện bằng lệnh `LA635_LOAD` (từ `scripts/lisp/load_all_lisps.lsp`, tự nạp `_common` trước tiên).
-   - Dùng ngay `mcp:ensure-dimstyle`, `mcp:export-atad-frames`, `ZML_AUDIT`, `ZML_FIX`, `mcp:batch-align-vps-to-frames`, `mcp:sync-drawing-list`, `mcp:fix-truss-bolts-in-bbox` khi khớp bài toán.
-3. **Bước 3 — Tham số hóa & lưu trữ khi viết mới cho case lặp lại:**
-   - Nếu tác vụ chưa có tool và mang tính tổng quát cho nhiều dự án: viết dưới dạng hàm **nhận tham số (tọa độ gốc, bbox, scale, layer, block name — KHÔNG hardcode tọa độ cố định)**, lưu vào thư mục module thích hợp trong `scripts/lisp/` và cập nhật `docs/AI_AUTOLISP_GUIDE.md`. Chỉ dùng `scratch/` cho script kiểm tra/vá 1 lần đặc thù của bản vẽ hiện tại.
+Trước khi sinh bất kỳ đoạn code `.lsp` / `.py` / `cad_batch` nào, AI **BẮT BUỘC** rà soát:
+1. Bảng LISP cuối Skill đang kích hoạt & danh mục tổng tại [docs/AI_AUTOLISP_GUIDE.md](../../docs/AI_AUTOLISP_GUIDE.md).
+2. Quét nhanh phần header đầu file (`@FILE`, `@MODE`, `@PURPOSE`, `@FUNCS`) của các file `.lsp` trong thư mục module tương ứng thuộc [scripts/lisp/](../../scripts/lisp/) (8 module: `_common/`, `cad_cleanup/`, `layers_views_print/`, `blocks/`, `architecture/`, `structure/`, `annotation/`, `text_tables/`) để phát hiện cả các file mới bổ sung chưa ghi vào bảng.
+3. **Nêu rõ trong kế hoạch/trả lời** sẽ tận dụng hay mở rộng file `.lsp` cụ thể nào theo **Ma trận 4 trường hợp**:
+
+- **TH1 — Đã có `[LIB-FUNC]` / `[MCP-AUTO]` khớp 100%:**
+  - Nạp nhanh toàn bộ nhóm LISP lõi MCP qua [load_mcp_lisps.lsp](../../scripts/lisp/load_mcp_lisps.lsp) (`CAD_LOAD_MCP`, không giới hạn số file — tự nạp mọi file đã đăng ký và mở rộng tự do khi có thêm tool mới) và **gọi trực tiếp** các file sẵn có tại:
+    - Lõi dùng chung & quét DWG 1-chạm: [cad_mcp_lib.lsp](../../scripts/lisp/_common/cad_mcp_lib.lsp) (`mcp:inspect-dwg-summary`, `mcp:ensure-dimstyle`, `mcp:is-frame-block-p`, `mcp:export-atad-frames`, `mcp:draw-lwpolyline`, `mcp:insert-grid-bubble`, `mcp:draw-linear-dim`, `mcp:insert-level-tag`, `mcp:draw-level-line`, `mcp:insert-downspout`, `mcp:set-stru-bolt-props`, `mcp:set-stru-nut-props`, `mcp:draw-wipeout-rect`)
+    - Dọn hatch explode: [clean_all_exploded_hatch.lsp](../../scripts/lisp/cad_cleanup/clean_all_exploded_hatch.lsp) (`mcp:clean-exploded-hatch-in-bbox`)
+    - Lưới trục + Bubble + 2 hàng Dim: [TT_DRAW_GRID_SYSTEM.lsp](../../scripts/lisp/architecture/TT_DRAW_GRID_SYSTEM.lsp) (`mcp:draw-grid-lines`, `mcp:annotate-grid-system`, `mcp:draw-grid-system`)
+    - Giàn fascia & chuẩn hóa bulông: [TT_DRAW_FASCIA_TRUSS.lsp](../../scripts/lisp/structure/TT_DRAW_FASCIA_TRUSS.lsp) (`mcp:rebuild-fascia-elevation`, `mcp:rebuild-fascia-elevation-bays`, `mcp:draw-fascia-bay`, `mcp:clear-fascia-web-in-bbox`, `mcp:clear-fascia-bay-strict`), [TT_SET_STRU_BOLT_M12.lsp](../../scripts/lisp/structure/TT_SET_STRU_BOLT_M12.lsp) (`mcp:fix-truss-bolts-in-bbox`)
+    - Mặt bằng giằng mái X & thanh chống: [TT_DRAW_ROOF_BRACING.lsp](../../scripts/lisp/structure/TT_DRAW_ROOF_BRACING.lsp) (`mcp:draw-bracing-x-bay`, `mcp:draw-bracing-x-batch`, `mcp:draw-roof-strut`)
+    - Viewport Paper Space, Layer & Drawing List: [ZoomModelToLayout.lsp](../../scripts/lisp/layers_views_print/ZoomModelToLayout.lsp) (`ZML_AUDIT`, `ZML_FIX`, `mcp:batch-align-vps-to-frames`), [TT_LAYON_ALL.lsp](../../scripts/lisp/layers_views_print/TT_LAYON_ALL.lsp) (`T5`), [TT_SYNC_DRAWING_LIST.lsp](../../scripts/lisp/text_tables/TT_SYNC_DRAWING_LIST.lsp) (`mcp:sync-drawing-list`)
+    - *(Và mọi file `[LIB-FUNC]` / `[MCP-AUTO]` bổ sung thêm trong [scripts/lisp/](../../scripts/lisp/))*
+  - **CẤM** viết lại hàm trùng chức năng (`add_level`, `add_bubble`, `add_dim`, `add_spout`, `set-stru-bolt`...).
+- **TH2 — Đã có `[LIB-FUNC]` khớp 70–90% nhưng dự án mới có biến thể/thông số khác:**
+  - **CẤM copy tạo file trùng hoặc viết mới từ đầu!**
+  - **BẮT BUỘC mở rộng trực tiếp file `.lsp` hiện có** bằng tham số tùy chọn (`Opt`, kiểm tra `nil` để giữ mặc định tương thích ngược 100%) và cập nhật lại thẻ `@PURPOSE` / `@FUNCS` ở đầu file.
+- **TH3 — Đã có `[INTERACTIVE-PICK]` cùng nghiệp vụ:** *(tool đòi `getpoint`/`entsel`/`nentsel` thiết kế cho họa viên bấm chuột)*
+  - **CẤM AI gọi trần qua `system_run_command`** (treo AutoCAD chờ click!).
+  - **BẮT BUỘC đọc source file đó** để kế thừa đúng 100% công thức, layer, tên block và bọc lõi thành hàm `[LIB-FUNC]` `(mcp:...)` phi tương tác — không tự đoán lại công thức.
+- **TH4 — Nghiệp vụ hoàn toàn mới chưa có trong `scripts/lisp/`:**
+  - **Nếu lặp lại cho nhiều bản vẽ/dự án:** BẮT BUỘC đóng gói ngay thành `[LIB-FUNC]` tham số hóa 100% (nhận gốc/bbox/nhịp/tỉ lệ/layer/block; **cấm hardcode** tọa độ, đường dẫn máy, mã dự án, `fboundp`; có `*error*`, `UndoMark`, `OSMODE=0`, `REGENMODE=0` + `vla-Regen`), lưu vào đúng module trong `scripts/lisp/`, **đăng ký vào [load_mcp_lisps.lsp](../../scripts/lisp/load_mcp_lisps.lsp)**, và cập nhật **Bảng LISP của Skill + [docs/AI_AUTOLISP_GUIDE.md](../../docs/AI_AUTOLISP_GUIDE.md)**.
+  - **Giới hạn của `scratch/*.lsp`:** CHỈ ĐƯỢC PHÉP làm **driver mỏng (thin caller)** truyền tọa độ/tham số bản vẽ hiện tại vào các hàm `mcp:*` đã có, hoặc script kiểm tra/vá 1 lần đặc thù.
+
+- **Quy chuẩn Header đầu file `.lsp` (BẮT BUỘC chống trùng chức năng):** Mọi file `.lsp` mới tạo hoặc chỉnh sửa BẮT BUỘC có khối 6 thẻ ngay đầu file (`@FILE`, `@MODULE`, `@MODE`, `@PURPOSE`, `@FUNCS`, `@DEPENDS`) mô tả rõ chức năng chính để AI quét kiểm tra nhanh trước khi viết mới, tránh hoàn toàn việc tạo 2 file trùng hoặc gần giống tính năng.
 
 ---
 
 ## 3. QUY TRÌNH TRIỂN KHAI 4 GIAI ĐOẠN (CHUẨN MỌI DỰ ÁN)
 
 ### Giai đoạn 1: Phân Tích & Khám Phá Động (Auto-Discovery — KHÔNG ĐOÁN TỌA ĐỘ)
+- **Nhận diện Template / Layer / Block thực tế:** Mặc định sử dụng hệ Layer, DimStyle (`ATAD1-<sc>`) và Block chuẩn ATAD của công ty; tuy nhiên khi mở file DWG/Template của dự án mới, luôn quét kiểm tra bảng Layer/Block/DimStyle thực tế đang có trong bản vẽ nếu khách hàng/dự án yêu cầu hệ quy chuẩn khác.
 - **Phân tách PDF đa Revision (BẮT BUỘC):** Nếu dự án có nhiều bản vẽ/PDF ở các Revision khác nhau (vd. `Rev0` và `Rev1`), **phải hỏi xác nhận rõ với User** bản nào dùng làm chuẩn **lưới trục/nhịp trục**, bản nào dùng làm chuẩn **mặt bằng/cửa/mặt đứng** — tuyệt đối không trộn số đo nhịp của Rev cũ vào lưới trục của Rev mới.
 - **Đọc chi tiết PDF độ phân giải cao:** Không đoán kích thước hay chi tiết nhỏ (cửa đi, cửa sổ, louver, ram dốc, diềm mái) từ ảnh thumbnail mờ; dùng script đọc text/vector và/hoặc **crop ảnh độ phân giải cao (`4x`)** từng vùng chi tiết trước khi vẽ.
-- **Tách biệt gốc lưới trục với gốc khung `ATAD_FRAME`:** Luôn chạy LISP quét đọc dữ liệu thật trong file DWG đang mở (ghi `.txt` trong `scratch/` rồi `read_file`, hoặc `(mcp:export-atad-frames nil "path/frames.txt")`) để xác định riêng **tọa độ giao trục đầu tiên (`X_axis1`, `Y_axisA`)** và **gốc khung `ATAD_FRAME`**. Tuyệt đối không dùng tọa độ mép khung thay cho gốc trục khi quy đổi sang tầng trên hoặc mặt đứng.
-- Tuyệt đối **KHÔNG copy cứng tọa độ X/Y hay danh sách handle** từ dự án cũ (B01/B02/LA325) áp sang nhà mới. User thường sửa tay xen kẽ giữa các bước nên handle/tọa độ cũ luôn có thể thay đổi.
+- **Tách biệt gốc lưới trục với gốc khung `ATAD_FRAME`:** Luôn chạy 1-chạm `(mcp:inspect-dwg-summary "path/summary.txt" nil)` (hoặc `(mcp:export-atad-frames nil "path/frames.txt")`) đọc dữ liệu thật trong file DWG đang mở để lấy tổng hợp **khung tên + lưới trục chính (`X_axis1`, `Y_axisA`) + layer + top block** trong 1 lượt duy nhất. Tuyệt đối không dùng tọa độ mép khung thay cho gốc trục khi quy đổi sang tầng trên hoặc mặt đứng.
+- Tuyệt đối **KHÔNG copy cứng tọa độ X/Y hay danh sách handle** từ bản vẽ hoặc dự án trước áp sang công trình mới. User thường sửa tay xen kẽ giữa các bước nên handle/tọa độ cũ luôn có thể thay đổi.
 
 ### Giai đoạn 2: Dựng Lưới 1:1 & Chốt Tỉ Lệ Với User (BẮT BUỘC DỪNG HỎI)
 - **Nguyên tắc Vàng về Tỉ Lệ:** Không bao giờ mặc định `1/100`, `1/120`, `1/150` hay `1/80` cho dự án mới.
@@ -66,6 +82,7 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
 
 ### Giai đoạn 4: Kiểm Tra Chéo & Báo Cáo (Verification)
 - Sau mỗi lượt chạy LISP: đọc lại dữ liệu thật từ DWG ra `.txt` **VÀ/HOẶC** gọi `view_zoom_window` + `view_screenshot` tại các điểm nút/chi tiết nhỏ để xác nhận bằng mắt (nếu AutoCAD không bị minimize).
+- Khi làm lại/chia lại module trên bản vẽ có sẵn: **BẮT BUỘC kiểm tra đối tượng thừa còn sót** (như `LINE` tim đứng phụ trên `32 Gridline`) và rà soát dời lại các mũi tên **`LEADER`** bị trỏ vào khoảng trống sau khi dời nút.
 - Báo cáo cuối ngắn gọn: liệt kê đã làm gì, layer/block/số lượng, các điểm cần user kiểm tra thêm, và luôn ghi rõ trạng thái lưu file (**"File chưa lưu"** nếu chưa có lệnh lưu).
 
 ---
@@ -74,18 +91,18 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
 
 | Layer | Nhóm đối tượng chính |
 |---|---|
-| `31 Drawing` | Nét chính kiến trúc: tường, cửa, viền mái, bubble trục, ống xối plan |
+| `31 Drawing` | Nét chính kiến trúc: tường kín, cửa, viền mái, bubble trục, ống xối plan, giàn `MLINE V50`, Sagrod D12 (`Color 61`) |
 | `32 Gridline` | Lưới trục & đường cao độ (`LWPOLYLINE`) |
-| `33 Flange steel` | Thép hình kết cấu / cánh cột H |
-| `34 Main steel` / `37 Purlin` | Khung kèo chính / xà gồ |
+| `33 Flange steel` | Thép hình kết cấu, bản cánh cột/kèo H |
+| `37 Purlin` | Xà gồ |
 | `34 Border (bold wide)_Bracing_Flashing` | Thanh giằng chéo chữ X trên Mặt bằng Giằng mái (`ROOF BRACING PLAN`) |
-| `41 Steel section` | Máng xối (WIPEOUT), bản mã giàn fascia |
-| `42 Steel plate` | Bản mã đế chân cột, tấm thép liên kết |
-| `21 Dim` | Đường kích thước (`ATAD1-<scale>`) |
-| `22 Hatch` | Hatch nền/cửa (ngạch cửa Color 149), block thiết bị/site, hatch kính |
-| `23 Tole Hatch` | Hatch tôn (`STEEL`) mái & diềm |
+| `41 Steel section` | Máng xối (`WIPEOUT`), tiết diện thép phụ |
+| `42 Steel plate` | Bản mã đế chân cột, bản mã góc giàn fascia (`ANGLE`), tấm thép liên kết |
+| `21 Dim` | Đường kích thước (`ATAD1-<scale>`) & Leader |
+| `22 Hatch` | Hatch nền/móng, ngạch cửa (`Color 149`), nét hatch/nan/kính trong block (`ByLayer`), block thiết bị/site |
+| `23 Tole Hatch` | Hatch tôn (`STEEL`) mái (`135°`/`45°`) & diềm mặt đứng (`45°`) |
 | `12 Text-title` | Tiêu đề bản vẽ |
-| `HIDDEN` | Đường chéo Opening (không block), nét khuất bản mã |
+| `HIDDEN` | Đường chéo Opening (2 `LWPOLYLINE` rời), nét khuất bản mã & thanh chống |
 
 - **DimStyle:** Dạng `ATAD1-<mẫu số tỉ lệ>` (tạo bằng `(mcp:ensure-dimstyle scale "ATAD1-1")` hoặc `c:DS`).
 
@@ -108,12 +125,12 @@ TUYỆT ĐỐI KHÔNG tự viết lại hàm/script vẽ hoặc xử lý CAD cho
    - **Lỗi hiển thị `ByBlock` trong `block_define`:** Hình học tạo qua `block_define` mặc định mang `Color = ByBlock (0)`, nên dù đặt ở layer `22 Hatch` vẫn ăn màu của block cha (`31 Drawing`). Với mọi nét hatch/nan/kính cần lên màu theo layer `22 Hatch`, bắt buộc gọi thêm `entity_set_properties` đặt **`color = 256 (ByLayer)`** và **`lineweight = "ByLayer"`**.
    - **`entity_create_wipeout` không hỗ trợ trên COM:** Luôn dùng `mcp:draw-wipeout-rect` (`LWPOLYLINE` kín + `_.WIPEOUT _P _Y`).
 5. **Hành vi `vla-Copy` khi lệch vị trí:** Nếu sao chép đối tượng chứa Dynamic Properties/Block cần khớp chuẩn gốc, kiểm tra lại `InsertionPoint` và thuộc tính sau khi copy.
-6. **Tôn trọng dữ liệu chi tiết trong Skills:** Các công thức cụ thể (chân cột $L = W + 2t_f + 20$, `MIRROR` tag cao độ chống clash, `STRU_BOLT` 2-Pass tại `yChordOut ± 6.5`, tất cả end bay có `V50` trên/dưới, `Sagrod D12` dày `12mm` với bay `<= 6.5m` mặc định 1 hàng và bay `> 6.5m` BẮT BUỘC hỏi lại User số hàng, hatch tôn `135°`/`45°`, cửa mặt đứng theo mặt bằng, giằng X mái lùi nút...) phải tra cứu trực tiếp trong Skill tương ứng ở `.agents/skills/` trước khi thực thi.
+6. **Tôn trọng nguồn chuẩn duy nhất trong 10 Skills (Single Source of Truth):** Mọi thông số, công thức và checklist chi tiết theo từng hạng mục bản vẽ phải tra cứu trực tiếp trong Skill tương ứng tại `.agents/skills/` trước khi thực thi (không suy đoán hay ghi trùng ở nơi khác).
 
 ---
 
-## 6. QUY TRÌNH BACKUP, LƯU FILE & ĐẨY GIT (`.dwg` & REPO HYGIENE)
+## 6. QUY TRÌNH LƯU FILE & ĐẨY GIT (`.dwg` & REPO HYGIENE)
 
-1. **Backup trước batch lớn:** Trước khi thực hiện sửa đổi hàng loạt trên `.dwg` đang mở, tạo bản sao lưu có ngày (vd. `<tên>_backup_YYYYMMDD.dwg`) nếu chưa có bản sao lưu cùng ngày.
+1. **KHÔNG tự tạo file `*_backup_*.dwg`:** Không tự động nhân bản thêm file backup trên đĩa khi sửa `.dwg` (chỉ tạo khi User yêu cầu rõ); sử dụng `vla-StartUndoMark` / `vla-EndUndoMark`, file `.bak` mặc định của AutoCAD và lịch sử Git.
 2. **Kiểm tra `Ctrl+S` trước khi `git push` `.dwg`:** Mọi thao tác qua MCP sửa trên AutoCAD COM đang mở chưa tự ghi xuống đĩa. Trước khi `git add`/`commit`/`push` file `.dwg`, **BẮT BUỘC kiểm tra `LastWriteTime` trên đĩa và trạng thái `saved` trong `drawing_info`**; nếu chưa lưu bản mới nhất, nhắc User bấm **`Ctrl+S`** trong AutoCAD trước khi đẩy lên GitHub.
 3. **Vệ sinh Git Repo:** Không commit/push các file rác và file tạm (`*.bak`, `*_recover.dwg`, `*_backup_*.dwg`, `acad.err`, `scratch/`). Khi chạy `git` tự động, đặt `$env:GIT_TERMINAL_PROMPT="0"` để tránh treo tiến trình chờ nhập mật khẩu.

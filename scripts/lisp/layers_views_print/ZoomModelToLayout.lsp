@@ -1,10 +1,10 @@
 ;;; ==========================================================================
-;;; ZoomModelToLayout.lsp
-;;; Cong cu ho tro Zoom Model -> Layout, kiem tra va sua lech Viewport (DXF 12 / 68)
-;;; Commands:
-;;;   ZML_AUDIT  - Kiem tra tat ca viewport tren layout hien tai (DXF 12, 68, Lock)
-;;;   ZML_FIX    - Tu dong zoom kich hoat (DXF 68 > 0) va can lai tam DXF 12 = 0
-;;;   ZML_ALIGN1 - Chon 1 khung trong Model + 1 Viewport tren Layout de can khit
+;;; @FILE:     ZoomModelToLayout.lsp
+;;; @MODULE:   layers_views_print
+;;; @MODE:     [MCP-AUTO] / [LIB-FUNC] / [INTERACTIVE-PICK]
+;;; @PURPOSE:  Kiem tra va sua lech tam Viewport Paper Space (DXF 12/68/Lock), can khit hang loat Layout khop khung ten trong Model
+;;; @FUNCS:    ZML_AUDIT, ZML_FIX, mcp:batch-align-vps-to-frames, ZML_ALIGN1, ZML_BATCH_MATCH
+;;; @DEPENDS:  scripts/lisp/_common/cad_mcp_lib.lsp
 ;;; ==========================================================================
 
 (vl-load-com)
@@ -322,8 +322,8 @@
 ;;; ==========================================================================
 ;;; Helper + Command: ZML_BATCH_MATCH
 ;;; Can dong loat tat ca Viewport tren Layout hien tai (trai -> phai)
-;;; khop 1:1 voi danh sach khung ten trong Model (ATAD_FRAME / A$Ce291ec07...)
-;;; Goi tu MCP: (mcp:batch-align-vps-to-frames "ATAD_FRAME,A$Ce291ec07" 1)
+;;; khop 1:1 voi danh sach khung ten trong Model (tu nhan dien ATAD_FRAME/*FRAME* hoac pattern)
+;;; Goi tu MCP: (mcp:batch-align-vps-to-frames nil 1)
 ;;; ==========================================================================
 (defun _zml:align-vp-to-bbox ( vpEnt minX minY maxX maxY / vpD vw vh mW mH vcx vcy sx sy fitScale viewH ok )
   (setq vpD (entget vpEnt)
@@ -372,7 +372,6 @@
   (if (= (getvar "TILEMODE") 1)
     (progn (princ "\nChuyen sang Layout truoc khi chay ZML_BATCH_MATCH!") nil)
     (progn
-      (if (or (null blkPattern) (= blkPattern "")) (setq blkPattern "ATAD_FRAME,A$Ce291ec07,A$Cad23af99"))
       (if (null skipFirstVps) (setq skipFirstVps 0))
       (setq vps (_zml:get-layout-vps))
       (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model")))
@@ -386,7 +385,10 @@
                   vlaObj (vlax-ename->vla-object ent)
                   eff (strcase (vla-get-EffectiveName vlaObj))
             )
-            (if (wcmatch eff (strcase blkPattern))
+            (if (if (boundp 'mcp:is-frame-block-p)
+                  (mcp:is-frame-block-p vlaObj blkPattern)
+                  (wcmatch eff (if (and blkPattern (/= blkPattern "")) (strcase blkPattern) "ATAD_FRAME,*FRAME*"))
+                )
               (if (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list vlaObj 'minPt 'maxPt))))
                 (progn
                   (setq mn (vlax-safearray->list minPt)
@@ -422,8 +424,8 @@
 )
 
 (defun c:ZML_BATCH_MATCH ( / pat sk )
-  (setq pat (getstring T "\nTen/pattern block khung Model <ATAD_FRAME,A$Ce291ec07>: "))
-  (if (= pat "") (setq pat "ATAD_FRAME,A$Ce291ec07,A$Cad23af99"))
+  (setq pat (getstring T "\nTen/pattern block khung Model <AUTO (ATAD_FRAME/*FRAME*)>: "))
+  (if (= pat "") (setq pat nil))
   (setq sk (getint "\nBo qua N viewport dau tien tren Layout (vd Drawing List) <0>: "))
   (if (null sk) (setq sk 0))
   (mcp:batch-align-vps-to-frames pat sk)
